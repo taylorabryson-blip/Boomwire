@@ -155,4 +155,4 @@ export async function recentFoods(limit = 30) {
   return [...seen.values()].sort((a, b) => b.count - a.count).slice(0, limit).map((x) => ({ ...x.food, timesLogged: x.count }));
 }
 
-export const VERIFICATION_LABEL = { verified: 'USDA verified', community: 'Open Food Facts', user: 'Your entry' };
+export const VERIFICATION_LABEL = { verified: 'USDA verified', community: 'Open Food Facts', user: 'Your entry', label: 'Brand label' };

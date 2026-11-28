@@ -11,6 +11,12 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.11.0', items: [
+    'Drinks: Gatorade, Powerade, BODYARMOR, Prime, Liquid I.V., LMNT, Pedialyte, Electrolit, Celsius, Core Power, Premier, smoothies, coffee, soda and more, logged by the whole bottle in one tap',
+    'Every drink shows its electrolytes (sodium, potassium, magnesium), caffeine and vitamins, and its fluid counts toward your water',
+    'Add Your Own Drink straight from its label, and it’s one tap next time. Search finds drinks from Add Food too',
+    'Progress: buttons now always do something you can see. No workouts yet? It tells you how to light up the map. Nothing in this range? One tap jumps to your last workout',
+  ] },
   { version: '0.10.0', items: [
     'For You: food ideas sized to your body weight and what’s left today: your go-to foods, protein, easy calories (PB&J!), quick sugar before a workout. Tap any food for its full nutrition facts',
     'Water keeps the time of every drink. See today’s timeline, delete mistakes, or log one you forgot at the time you drank it',

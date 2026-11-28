@@ -73,10 +73,22 @@ async function musclesView(el) {
           h('div', { class: 't-footnote c-2' }, `${Math.round(setsPerMuscle(completedWorkouts(workouts).filter((w) => (!from || w.date >= from) && w.date <= today))[m.id] * 10) / 10} est. sets · last ${lt ? formatRelativeDay(lt).toLowerCase() : 'never'}`)),
         Button({ label: 'Details', size: 'small', onClick: () => navigate(`#/muscle?id=${m.id}`) }),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onClick: () => { state.selected = null; update(); } }, icon('close', 16))))]
-      : !used ? [h('div', { style: { textAlign: 'center' } }, h('span', { class: 'glass-pill t-footnote' }, 'No training logged in this range'))] : []));
+      : !used && hasAny ? [h('div', { style: { textAlign: 'center' } }, emptyRangePill())] : []));
     drawLabels();
   };
   const select = (id) => { state.selected = id; haptic(); update(); };
+  const done = completedWorkouts(workouts);
+  const hasAny = done.length > 0;
+  // Nothing in this range: say when the last workout was and jump to a range that shows it.
+  function emptyRangePill() {
+    const last = done.map((w) => w.date).sort().at(-1);
+    const fit = RANGES.find((r) => !r.days || addDays(today, -(r.days - 1)) <= last);
+    const label = RANGES.find((x) => x.id === state.range)?.label ?? '';
+    const days = Math.round((parseDateKey(today) - parseDateKey(last)) / 864e5);
+    const when = days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+    return h('button', { type: 'button', class: 'glass-pill t-footnote', onClick: () => { haptic(); setRange(fit.id); } },
+      `Last workout ${when} · `, h('b', {}, `Show ${fit.label}`));
+  }
 
   function drawLabels() {
     if (!viewer) return;
@@ -120,11 +132,17 @@ async function musclesView(el) {
   stage.append(labelLayer, h('div', { class: 'anatomy__controls' }, viewSeg, h('div', { class: 'row', style: { gap: '8px' } }, rankBtn, labelBtn)),
     h('div', { class: 'anatomy__legend', style: { bottom: '6px' } }, h('span', {}, 'Low'), h('div', { class: 'heat-scale' }), h('span', {}, 'High'), Provenance('estimated')), overlay);
 
-  const rangeChips = h('div', { class: 'chips', style: { flexWrap: 'nowrap' } }, RANGES.map((r) => h('button', { class: 'chip', type: 'button', style: { flex: 1, padding: 0 }, 'aria-pressed': String(state.range === r.id),
-    onClick: (e) => { state.range = r.id; rangeChips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget))); update(); } }, r.label)));
-  el.append(stage,
-    SegmentedControl({ label: 'Mode', value: state.mode, onChange: (v) => { state.mode = v; update(); }, options: MODES.map((m) => ({ value: m.id, label: m.label })) }),
-    rangeChips);
+  const rangeChips = h('div', { class: 'chips', style: { flexWrap: 'nowrap' } }, RANGES.map((r) => h('button', { class: 'chip', type: 'button', style: { flex: 1, padding: 0 }, 'aria-pressed': String(state.range === r.id), 'data-range': r.id,
+    onClick: () => { haptic(); setRange(r.id); } }, r.label)));
+  function setRange(id) { state.range = id; rangeChips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.range === id))); update(); }
+  // No training yet: mode/range buttons would change nothing, so show what to do instead.
+  const starter = Card({ glass: false },
+    h('div', { class: 'row', style: { gap: '12px' } },
+      h('div', { class: 'grow' }, h('div', { class: 't-headline' }, 'Train to light this up'), h('div', { class: 't-footnote c-2' }, 'Tap any muscle to see what works it.')),
+      Button({ label: 'Train', size: 'small', variant: 'primary', onClick: () => navigate('#/train') })));
+  el.append(stage, ...(hasAny ? [
+    SegmentedControl({ label: 'Mode', value: state.mode, onChange: (v) => { haptic(); state.mode = v; update(); }, options: MODES.map((m) => ({ value: m.id, label: m.label })) }),
+    rangeChips] : [starter]));
 
   try {
     const { createAnatomyViewer } = await import('./anatomy-viewer.js');
@@ -210,10 +228,12 @@ async function trendsView(el) {
       const dow = (new Date().getDay() + 6) % 7, ws = addDays(today, -dow);
       const weeks = Array.from({ length: 8 }, (_, i) => addDays(ws, -7 * (7 - i)));
       const t = weeklyTotals(workouts, weeks, addDays);
+      if (!t.some((x) => x.sessions)) { chart.replaceChildren(EmptyState({ inline: true, iconName: 'training', title: 'No workouts in the last 8 weeks', body: 'Weekly volume shows here once you train.' })); return; }
       chart.replaceChildren(BarChart({ bars: t.map((x, i) => ({ label: i === 7 ? 'Now' : parseDateKey(x.weekStart).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }), value: x.sessions ? weightValue(x.volume, u, 0) : null, highlight: i === 7 })), height: 84, formatMax: (v) => `${Math.round(v).toLocaleString()} ${weightUnit(u)}` }));
     } else if (trend === 'calories') {
       const keys = lastNDays(14, today);
       const days = dailySummaries(foodLogs, keys);
+      if (!days.some((d) => d.logged)) { chart.replaceChildren(EmptyState({ inline: true, iconName: 'apple', title: 'No food logged in the last 2 weeks', body: 'Daily calories show here once you log meals.' })); return; }
       chart.replaceChildren(BarChart({ bars: days.map((d) => ({ label: weekdayInitial(d.date), value: d.logged ? Math.round(d.totals.kcal) : null, highlight: d.date === today })), height: 84, formatMax: (v) => `${v} kcal` }));
     } else {
       const w = bodyMetrics.filter((m) => m.weightKg != null).sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
@@ -231,7 +251,7 @@ async function trendsView(el) {
       tile('avg protein', cmp.protein, (v) => `${Math.round(v)} g`),
       tile('avg sleep', cmp.sleep, (v) => `${Math.round(v * 10) / 10} h`)),
     Card({ badge: Provenance('recorded') },
-      SegmentedControl({ label: 'Chart', value: trend, onChange: (v) => { trend = v; draw(); }, options: [{ value: 'volume', label: 'Volume' }, { value: 'calories', label: 'Calories' }, { value: 'weight', label: 'Weight' }] }),
+      SegmentedControl({ label: 'Chart', value: trend, onChange: (v) => { haptic(); trend = v; draw(); }, options: [{ value: 'volume', label: 'Volume' }, { value: 'calories', label: 'Calories' }, { value: 'weight', label: 'Weight' }] }),
       h('div', { style: { marginTop: '12px' } }, chart)));
   draw();
 }

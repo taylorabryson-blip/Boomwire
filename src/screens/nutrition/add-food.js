@@ -8,7 +8,7 @@ import * as repo from '../../services/storage/repository.js';
 import { navigate } from '../../navigation/nav.js';
 import { localDateKey } from '../../utils/dates.js';
 import { searchUSDA, searchOFF, lookupBarcode, myFoods, recentFoods, loadUSDA } from '../../services/nutrition/food-db.js';
-import { logSavedMeal, logFood, activeTargets } from '../../services/nutrition/log.js';
+import { logSavedMeal, logFood, activeTargets, removeFoodEntry } from '../../services/nutrition/log.js';
 import { lastMeal, copyEntries, suggestions } from '../../services/nutrition/quick-log.js';
 import { openQuickLog } from './quick-log-sheet.js';
 import { parseDateKey } from '../../utils/dates.js';
@@ -42,8 +42,12 @@ export async function mount(root, { params }) {
         return;
       }
       results.replaceChildren(h('div', { class: 't-footnote c-2', style: { padding: '8px 4px' } }, 'Searching…'));
-      const list = await searchUSDA(query, 30);
+      const [usda, drinks] = await Promise.all([searchUSDA(query, 30), import('../../services/nutrition/drinks.js').then(async (m) => [...await m.myDrinks(), ...await m.drinkCatalog()])]);
       if (my !== searchToken) return;
+      // Bottled drinks match by name or brand and come first (one tap = the whole bottle).
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const drinkHits = drinks.filter((d) => words.every((w) => `${d.name} ${d.brand ?? ''}`.toLowerCase().includes(w))).slice(0, 5);
+      const list = [...drinkHits, ...usda];
       results.replaceChildren(
         list.length ? List(...list.map(foodRow)) : Card({}, EmptyState({ inline: true, title: 'No USDA match', body: 'Try a simpler word, search brands below, or create the food.' })),
         h('div', { class: 'btn-row' },
@@ -57,7 +61,7 @@ export async function mount(root, { params }) {
       const sugg = remaining ? await suggestions({ remaining }) : [];
       const quick = (f, portion) => async () => {
         const rec = await logFood(f, { date, meal, portionLabel: portion.label, portionGrams: portion.grams ?? null, quantity: portion.quantity ?? 1 });
-        haptic('success'); toast(`Added ${f.name.split(',')[0]}`, { subtitle: `to ${MEAL_LABELS[meal]}`, actionLabel: 'Undo', onAction: () => repo.remove('foodLogs', rec.id) });
+        haptic('success'); toast(`Added ${f.name.split(',')[0]}`, { subtitle: `to ${MEAL_LABELS[meal]}`, actionLabel: 'Undo', onAction: () => removeFoodEntry(rec.id) });
       };
       const oneTap = (title, subtitle, onAdd) => ListRow({ title, subtitle, chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)), onClick: onAdd });
       const blocks = [];

@@ -16,14 +16,24 @@ export function servingsFor(food, { portionGrams, quantity }) {
   return quantity; // custom food defined per serving
 }
 
+/**
+ * Log a food. Drinks (food.drinkMl) also add their fluid to today's water,
+ * linked to the food entry so deleting one can remove the other.
+ */
 export async function logFood(food, { date, meal, portionLabel, portionGrams, quantity }) {
   const servings = servingsFor(food, { portionGrams, quantity });
-  return repo.create('foodLogs', {
+  const rec = await repo.create('foodLogs', {
     date, time: localTime(), meal, name: food.name, brand: food.brand ?? null, source: food.source, sourceId: food.sourceId ?? null,
     verification: food.verification, basisLabel: food.basisLabel, basisGrams: food.basisGrams ?? null,
     nutrients: cleanNutrients(food.nutrients), servings: Math.round(servings * 1000) / 1000,
     portionLabel: portionLabel ?? null, portionGrams: portionGrams ?? null, quantity: quantity ?? null, provenance: 'recorded',
+    drinkMl: food.drinkMl ?? null,
   });
+  if (food.drinkMl) {
+    const ml = Math.round(food.drinkMl * (food.basisGrams ? servings : (quantity ?? 1)));
+    if (ml > 0) await repo.create('hydrationLogs', { date, time: rec.time, amountMl: Math.min(5000, ml), label: food.name.slice(0, 80), foodLogId: rec.id, provenance: 'recorded' });
+  }
+  return rec;
 }
 
 export async function toggleSaved(food) {
@@ -34,7 +44,7 @@ export async function toggleSaved(food) {
     await repo.remove('foods', existing.id); return null;
   }
   return repo.create('foods', { name: food.name, brand: food.brand ?? null, source: food.source, sourceId: food.sourceId ?? null, verification: food.verification,
-    basisLabel: food.basisLabel, basisGrams: food.basisGrams ?? null, nutrients: cleanNutrients(food.nutrients), portions: food.portions ?? [], saved: true });
+    basisLabel: food.basisLabel, basisGrams: food.basisGrams ?? null, drinkMl: food.drinkMl ?? null, nutrients: cleanNutrients(food.nutrients), portions: food.portions ?? [], saved: true });
 }
 
 export async function isSaved(food) {
@@ -79,4 +89,12 @@ export async function waterGoal(settings) {
   let ml = waterTarget({ weightKg: w?.weightKg, trainingToday });
   if (ml && settings.units !== 'metric') ml = Math.round(Math.round(ml / 29.5735 / 4) * 4 * 29.5735); // whole half-cups in oz
   return { ml, auto: ml != null, trainingToday };
+}
+
+/** Delete a food entry and the water it added (drinks). Returns an undo function. */
+export async function removeFoodEntry(id) {
+  const linked = (await repo.list('hydrationLogs')).filter((h) => h.foodLogId === id && !h.deletedAt);
+  await repo.remove('foodLogs', id);
+  for (const h of linked) await repo.remove('hydrationLogs', h.id);
+  return async () => { await repo.restore('foodLogs', id); for (const h of linked) await repo.restore('hydrationLogs', h.id); };
 }

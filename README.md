@@ -6,7 +6,7 @@ A personal fitness and physical-performance operating system, built as an
 iPhone-first Progressive Web App with an architecture ready for a future
 native SwiftUI layer.
 
-**Status: v0.10.0 — personalized food suggestions (N12), timed water log with double-log guard (H5), sleep from Apple Health or a smart estimate (S1).**
+**Status: v0.11.0 — drinks by the bottle with electrolytes, caffeine and vitamins (N13); Progress empty states that act.**
 
 ## Run it
 

@@ -589,7 +589,7 @@ body.has-live .capsule { bottom: calc(var(--tabbar-gap) + var(--tabbar-h) + 76px
 .workout-tiles .nav-tile__title { line-height: 1.15; }
 
 /* Nutrition → For You: one slim line under the macros it helps close. */
-.idea-line { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding-top: 10px; border-top: var(--hairline) solid var(--c-separator); text-align: left; color: var(--c-text-2); font-size: var(--fs-footnote); }
+.idea-line { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding-top: 8px; border-top: var(--hairline) solid var(--c-separator); text-align: left; color: var(--c-text-2); font-size: var(--fs-footnote); }
 .idea-line > svg:first-child { color: #ffd60a; flex: none; }
 .idea-line > svg:last-child { color: var(--c-text-3); flex: none; }
 .idea-line__text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -616,3 +616,8 @@ body.sheet-open .capsule.is-out { transform: translate(-50%, -30px) scale(.97); 
 .sleep-note { font-size: var(--fs-footnote); color: var(--c-text-2); margin: 2px 4px 4px; line-height: 1.4; }
 .sleep-note b { color: var(--c-text-1); }
 .sleep-note .link { color: #0a84ff; font: inherit; padding: 0; display: inline; }
+button.glass-pill { pointer-events: auto; font: inherit; }
+.glass-pill b { color: #0a84ff; font-weight: var(--fw-semibold); }
+.extra-nutrients { margin-top: 4px; color: var(--c-text-2); }
+.stack--tight { gap: 8px; }
+.field--row input[type=number], .field--row input[type=text] { width: 96px; text-align: right; background: var(--c-surface-3); border: 0; border-radius: 8px; padding: 6px 10px; color: var(--c-text-1); font: inherit; font-variant-numeric: tabular-nums; }

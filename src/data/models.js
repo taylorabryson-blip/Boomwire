@@ -17,7 +17,12 @@ export const PROVENANCE = ['recorded', 'measured', 'estimated'];
 export const GOALS = ['maintain', 'muscle', 'fat_loss', 'consistency', 'performance'];
 export const ACTIVITY = ['sedentary', 'light', 'moderate', 'very', 'extra'];
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
-export const NUTRIENT_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'sodium', 'satfat'];
+export const NUTRIENT_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'sodium', 'satfat',
+  // Optional label nutrients (drinks, fortified foods). null = not on the label / unknown.
+  'potassium', 'magnesium', 'calcium', 'caffeine', 'vitC', 'vitB6', 'vitB12', 'niacin'];
+/** Display info for the optional nutrients: label, unit. */
+export const EXTRA_NUTRIENTS = { potassium: ['Potassium', 'mg'], magnesium: ['Magnesium', 'mg'], calcium: ['Calcium', 'mg'], caffeine: ['Caffeine', 'mg'],
+  vitC: ['Vitamin C', 'mg'], vitB6: ['Vitamin B6', 'mg'], vitB12: ['Vitamin B12', 'mcg'], niacin: ['Niacin (B3)', 'mg'] };
 export const EXPERIENCE = ['beginner', 'intermediate', 'advanced'];
 export const MEASUREMENTS = ['chestCm', 'waistCm', 'armsCm', 'thighsCm', 'calvesCm', 'shouldersCm'];
 
@@ -55,6 +60,8 @@ export const SCHEMAS = {
       date: { type: 'date', required: true },
       time: TIME,
       amountMl: { type: 'number', required: true, min: 1, max: 5000 },
+      label: { type: 'text', nullable: true, max: 80 },
+      foodLogId: { type: 'text', nullable: true },
       provenance: { type: 'enum', values: PROVENANCE, required: true },
     },
   },
@@ -115,11 +122,12 @@ export const SCHEMAS = {
     fields: {
       name: { type: 'text', required: true, max: 200 },
       brand: { type: 'text', nullable: true, max: 80 },
-      source: { type: 'enum', values: ['usda', 'off', 'custom'], required: true },
+      source: { type: 'enum', values: ['usda', 'off', 'custom', 'label'], required: true },
       sourceId: { type: 'text', nullable: true },
-      verification: { type: 'enum', values: ['verified', 'community', 'user'], required: true },
+      verification: { type: 'enum', values: ['verified', 'community', 'user', 'label'], required: true },
       basisLabel: { type: 'text', required: true, max: 60 },
       basisGrams: num(0.1, 5000),
+      drinkMl: num(1, 5000),
       saved: { type: 'boolean', nullable: true },
     },
     custom: (r) => validateNutrients(r.nutrients) .concat(validatePortions(r.portions)),
@@ -132,11 +140,12 @@ export const SCHEMAS = {
       meal: { type: 'enum', values: MEALS, required: true },
       name: { type: 'text', required: true, max: 200 },
       brand: { type: 'text', nullable: true, max: 80 },
-      source: { type: 'enum', values: ['usda', 'off', 'custom'], required: true },
+      source: { type: 'enum', values: ['usda', 'off', 'custom', 'label'], required: true },
       sourceId: { type: 'text', nullable: true },
-      verification: { type: 'enum', values: ['verified', 'community', 'user'], required: true },
+      verification: { type: 'enum', values: ['verified', 'community', 'user', 'label'], required: true },
       basisLabel: { type: 'text', required: true, max: 60 },
       basisGrams: num(0.1, 5000),
+      drinkMl: num(1, 5000),
       servings: { type: 'number', required: true, min: 0.01, max: 100 },
       portionLabel: { type: 'text', nullable: true, max: 60 },
       portionGrams: num(0.1, 5000),
@@ -244,7 +253,7 @@ export function validateNutrients(n) {
   if (!n || typeof n !== 'object') return ['nutrients are required'];
   const errors = [];
   for (const k of ['kcal', 'protein', 'carbs', 'fat']) if (typeof n[k] !== 'number' || !Number.isFinite(n[k]) || n[k] < 0) errors.push(`nutrients.${k} must be a number ≥ 0`);
-  for (const k of ['fiber', 'sugars', 'sodium', 'satfat']) if (n[k] != null && (typeof n[k] !== 'number' || n[k] < 0)) errors.push(`nutrients.${k} must be ≥ 0`);
+  for (const k of ['fiber', 'sugars', 'sodium', 'satfat', 'potassium', 'magnesium', 'calcium', 'caffeine', 'vitC', 'vitB6', 'vitB12', 'niacin']) if (n[k] != null && (typeof n[k] !== 'number' || n[k] < 0)) errors.push(`nutrients.${k} must be ≥ 0`);
   if (n.kcal > 20000) errors.push('nutrients.kcal is unrealistic');
   return errors;
 }

@@ -81,10 +81,11 @@ export function mount(root, { params }) {
             h('div', { class: 'grow' },
               h('div', { class: 't-headline num' }, volumeString(waterMl, settings.units)),
               h('div', { class: 't-caption c-2' }, [
-                settings.hydrationGoalMl ? `${Math.round((goalProgress(waterMl, settings.hydrationGoalMl) ?? 0) * 100)}% of goal` : 'add weight for a goal',
+                settings.hydrationGoalMl ? `${Math.round((goalProgress(waterMl, settings.hydrationGoalMl) ?? 0) * 100)}%` : 'no goal yet',
                 lastDrinkTime(water) && `last ${fmt12(toMin(lastDrinkTime(water)))}`,
               ].filter(Boolean).join(' · ')))),
           Button({ label: settings.units === 'metric' ? '+250 ml' : '+1 cup', size: 'small', onClick: () => addWater(settings.units === 'metric' ? 250 : Math.round(flOzToMl(8)), settings) }),
+          Button({ label: 'Drinks', size: 'small', onClick: async () => (await import('./drinks-sheet.js')).openDrinks({ date }) }),
           h('button', { class: 'add-btn', type: 'button', 'aria-label': 'Custom amount', onClick: () => openAddWaterSheet(settings) }, icon('plus', 16)))),
       h('div', { class: 'meal-tiles' }, Object.entries(MEAL_LABELS).map(([m, label]) => {
         const info = meals[m]; const n = info.entries.length;

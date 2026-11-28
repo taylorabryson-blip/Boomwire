@@ -52,7 +52,7 @@ export async function openWaterLog(settings) {
     body.replaceChildren(
       h('div', { class: 't-footnote c-2' }, `${volumeString(dailyTotal(list, date), settings.units)} total · ${list.length} ${list.length === 1 ? 'drink' : 'drinks'}`),
       list.length
-        ? List(...list.map((e) => ListRow({ title: t12(e.time), value: volumeString(e.amountMl, settings.units),
+        ? List(...list.map((e) => ListRow({ title: t12(e.time), subtitle: e.label ?? null, value: volumeString(e.amountMl, settings.units),
             trailing: h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Delete ${t12(e.time)} entry`, onClick: async (ev) => {
               ev.stopPropagation(); haptic();
               await repo.remove('hydrationLogs', e.id);
@@ -81,6 +81,7 @@ export function HydrationCard({ totalMl, entries, settings }) {
                : h('span', {}, cupsNote, h('button', { type: 'button', style: { color: 'inherit', textDecoration: 'underline' }, onClick: () => openGoalSheet(settings) }, 'Set a daily goal'))))),
     h('div', { class: 'btn-row', style: { marginTop: '16px' } },
       ...presets.map((amt) => Button({ label: units === 'metric' ? `+${amt} ml` : amt === 8 ? '+1 cup' : `+${amt} oz`, size: 'small', onClick: () => addWater(presetMl(amt, units), settings) })),
+      Button({ label: 'Drinks', size: 'small', onClick: async () => (await import('../nutrition/drinks-sheet.js')).openDrinks() }),
       Button({ label: 'Custom', size: 'small', iconName: 'plus', onClick: () => openAddWaterSheet(settings) })));
 }
 
@@ -112,7 +113,8 @@ export function openAddWaterSheet(settings) {
     h('label', { class: 'field field--row' }, h('span', { class: 'field__label' }, 'When'), timeInput),
     h('div', { class: 't-caption c-3' }, 'Forgot to log one? Set the time you drank it.'),
     error,
-    Button({ label: 'Add', variant: 'primary', block: true, onClick: submit })) });
+    Button({ label: 'Add', variant: 'primary', block: true, onClick: submit }),
+    Button({ label: 'Not water? Sports drink, shake, coffee…', block: true, onClick: async () => { sheet.close(); (await import('../nutrition/drinks-sheet.js')).openDrinks(); } })) });
   setTimeout(() => input.focus(), 450);
 }
 
