@@ -11,6 +11,7 @@ import * as repo from '../../services/storage/repository.js';
 import { drinkCatalog, myDrinks, saveCustomDrink, drinkSummary } from '../../services/nutrition/drinks.js';
 import { DRINK_CATEGORIES } from '../../data/foods/drinks.js';
 import { openFoodSheet } from './food-sheet.js';
+import { FoodArt } from '../../components/food-art.js';
 import { mealForNow } from '../../services/nutrition/suggest.js';
 import { localDateKey } from '../../utils/dates.js';
 
@@ -38,7 +39,7 @@ export async function openDrinks({ date = localDateKey(), meal = mealForNow() } 
       ? all.filter((f) => `${f.name} ${f.brand ?? ''}`.toLowerCase().includes(q))
       : cat === 'recent' ? recent : cat === 'mine' ? mine : catalog.filter((f) => f.cat === cat);
     list.replaceChildren(items.length
-      ? List(...items.map((f) => ListRow({ title: f.name, subtitle: `${f.basisLabel} · ${drinkSummary(f, settings.units)}`, onClick: () => pick(f) })))
+      ? List(...items.map((f) => ListRow({ iconNode: FoodArt(f), title: f.name, subtitle: `${f.basisLabel} · ${drinkSummary(f, settings.units)}`, onClick: () => pick(f) })))
       : EmptyState({ inline: true, iconName: 'drop', title: q ? 'No match' : 'Nothing here yet', body: 'Add it from its label and it’s one tap next time.' }));
   }
   const sheet = openSheet({ title: 'Drinks', content: h('div', { class: 'stack' },

@@ -11,6 +11,17 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.0', items: [
+    'Scheduling fixed: move a workout and it stays moved. Pick this week, next week or every week, get suggested times that fit your day, Put It Back, Skip, or add a session on a rest day. Reminders follow exactly',
+    'Tell Cratos “move upper to Saturday at 10” or “push legs to 7pm” and it’s done',
+    'Cratos is a real AI now: ask it anything and get a genuine answer that knows your plan, food and progress, with live facts from the web. Free, no account',
+    'Progress photos: snap your arms, chest, legs and ask Cratos how to bring them up. Photos stay on your phone',
+    'Goals: Bulk, Dirty Bulk, Recomp and Cut. Dirty Bulk Ideas like a drive-thru run, bananas & chips, or a bulk shake',
+    'Snacks with real nutrition facts: chips, popcorn, nuts, cookies, ice cream, candy bars, jerky and more',
+    'Real photos of foods and drinks so you can tell products apart at a glance',
+    'Fuel nudges: if you’re behind on calories or protein, Cratos checks in with a food idea sized to the gap, more often if you miss a lot, and cheers when you hit it',
+    'Voice: the mic now starts the moment you tap and sends when you stop talking. Cratos reads replies out loud on iPhone',
+  ] },
   { version: '0.11.0', items: [
     'Drinks: Gatorade, Powerade, BODYARMOR, Prime, Liquid I.V., LMNT, Pedialyte, Electrolit, Celsius, Core Power, Premier, smoothies, coffee, soda and more, logged by the whole bottle in one tap',
     'Every drink shows its electrolytes (sodium, potassium, magnesium), caffeine and vitamins, and its fluid counts toward your water',

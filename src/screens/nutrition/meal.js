@@ -1,3 +1,4 @@
+import { FoodArt } from '../../components/food-art.js';
 /** Meal detail: entries (tap to edit), totals, add food, save as meal. */
 import { h } from '../../components/dom.js';
 import { NavHeader, Card, List, ListRow, Button, EmptyState } from '../../components/primitives.js';
@@ -25,7 +26,7 @@ export function mount(root, { params }) {
       info.entries.length
         ? List(...info.entries.map((e) => {
           const n = entryNutrients(e);
-          return ListRow({ title: e.name, subtitle: `${e.portionLabel ? `${e.quantity ?? 1} × ${e.portionLabel}` : `${Math.round(e.servings * 100) / 100} × ${e.basisLabel}`} · P ${Math.round(n.protein)} C ${Math.round(n.carbs)} F ${Math.round(n.fat)}`,
+          return ListRow({ iconNode: FoodArt(e), title: e.name, subtitle: `${e.portionLabel ? `${e.quantity ?? 1} × ${e.portionLabel}` : `${Math.round(e.servings * 100) / 100} × ${e.basisLabel}`} · P ${Math.round(n.protein)} C ${Math.round(n.carbs)} F ${Math.round(n.fat)}`,
             value: `${Math.round(n.kcal)}`, onClick: () => openFoodSheet(foodFromEntry(e), { date, meal, entry: e }) });
         }))
         : Card({}, EmptyState({ iconName: 'nutrition', title: `No ${MEAL_LABELS[meal].toLowerCase()} logged`, body: 'Search 7,000+ USDA foods or scan brands.' })),

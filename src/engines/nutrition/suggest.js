@@ -67,8 +67,9 @@ export function suggestFoods({ targets, eaten, weightKg, workout = null, catalog
   };
   const byRole = (role) => catalog.filter((c) => c.roles.includes(role));
   const per100kcal = (c, k) => { const n = nutrientsFor(c.food, c.grams, 1); return n.kcal ? (n[k] ?? 0) / n.kcal : 0; };
-  const cutting = goal === 'fat_loss';
-  const bulking = goal === 'muscle' || goal === 'performance';
+  const cutting = goal === 'fat_loss' || goal === 'recomp';
+  const bulking = goal === 'muscle' || goal === 'performance' || goal === 'dirty_bulk';
+  const dirty = goal === 'dirty_bulk';
   const kcalRoom = left ? left.kcal : Infinity;
 
   // 1. Around training.
@@ -120,6 +121,24 @@ export function suggestFoods({ targets, eaten, weightKg, workout = null, catalog
     const items = take(pool, 3).map((c) => entry(c, 1, short(nutrientsFor(c.food, c.grams, 1))));
     if (items.length) groups.push({ id: 'dense', tab: 'Calories', title: 'Easy Calories', subtitle: `${Math.round(left.kcal)} kcal left to hit your bulk`, items });
   }
+  // Dirty bulk: the fastest calories, combos first.
+  if (has && dirty && left.kcal >= 500) {
+    const pool = byRole('dirty').map((c) => ({ c, k: nutrientsFor(c.food, c.grams, 1).kcal }))
+      .sort((a, b) => (b.c.roles.includes('combo') - a.c.roles.includes('combo')) || Math.abs(a.k - left.kcal * 0.6) - Math.abs(b.k - left.kcal * 0.6));
+    const items = take(pool.map((x) => x.c), 3).map((c) => entry(c, 1, `${Math.round(nutrientsFor(c.food, c.grams, 1).kcal)} kcal · ${Math.round(nutrientsFor(c.food, c.grams, 1).protein)} g protein`));
+    if (items.length) groups.unshift({ id: 'dirty', tab: 'Dirty Bulk', title: 'Dirty Bulk Ideas', subtitle: `${Math.round(left.kcal)} kcal to go. Boom, calories.`, items });
+  }
+  // Snacks that fit what's left (afternoon/evening, or no targets yet).
+  const snackGroup = () => {
+    if (has && kcalRoom < 120) return;
+    if (has && !(hour >= 14 || bulking)) return;
+    let pool = byRole('snack').map((c) => ({ c, n: nutrientsFor(c.food, c.grams, 1) })).filter((x) => x.n.kcal <= (has ? kcalRoom : 400));
+    if (cutting) pool = pool.filter((x) => !x.c.roles.includes('treat')).sort((a, b) => a.n.kcal - b.n.kcal);
+    else if (bulking) pool.sort((a, b) => b.n.kcal - a.n.kcal);
+    else pool.sort((a, b) => (b.n.protein + b.n.fiber) / b.n.kcal - (a.n.protein + a.n.fiber) / a.n.kcal);
+    const items = take(pool.map((x) => x.c), 3).map((c) => entry(c, 1, `${Math.round(nutrientsFor(c.food, c.grams, 1).kcal)} kcal · ${Math.round(nutrientsFor(c.food, c.grams, 1).protein)} g protein`));
+    if (items.length) groups.push({ id: 'snacks', tab: 'Snacks', title: cutting ? 'Snacks That Fit Your Cut' : bulking ? 'Snacks That Add Up' : 'Snacks That Fit', subtitle: has ? `${Math.round(kcalRoom)} kcal left today` : 'Nutrition facts from USDA', items });
+  };
   const fiberGroup = () => {
     if (!(has && left.fiber >= 8 && kcalRoom > 100)) return;
     const pool = byRole('fiber').sort((a, b) => per100kcal(b, 'fiber') - per100kcal(a, 'fiber'));
@@ -127,6 +146,7 @@ export function suggestFoods({ targets, eaten, weightKg, workout = null, catalog
     if (items.length) groups.push({ id: 'fiber', tab: 'Fiber', title: 'Add Fiber', subtitle: `${Math.round(left.fiber)} g fiber to go`, items });
   };
 
+  snackGroup();
   // 4. Quick energy (sugar): when there's room for it and it's useful.
   if (!groups.some((g) => g.id === 'pre') && (!has || (kcalRoom >= 200 && (bulking || mu != null || hour < 17)))) {
     const items = take(['pbj', 'banana', 'honey', 'gummies', 'dates', 'oj'].map((k) => catalog.find((c) => c.key === k)).filter(Boolean), 3)
@@ -143,7 +163,7 @@ export function suggestFoods({ targets, eaten, weightKg, workout = null, catalog
     groups.unshift({ id: 'done', tab: 'Light', title: 'You’re on Target', subtitle: 'If you’re still hungry, these are light', items });
   }
 
-  return groups.slice(0, 4);
+  return groups.slice(0, 5);
 }
 
 /** One-line teaser for the Nutrition screen. */

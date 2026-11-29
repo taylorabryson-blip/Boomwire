@@ -1,3 +1,5 @@
+import { GOAL_INFO, BODY_GOALS, pct } from '../../data/goals.js';
+const goalFooter = (g) => GOAL_INFO[g] ? `${GOAL_INFO[g].label}: ${GOAL_INFO[g].blurb.toLowerCase()} (${pct(g)} calories, ${GOAL_INFO[g].ppk} g protein per kg). Training builds muscle on every goal.` : 'Pick a goal to set your calories and protein.';
 /** Profile drill-downs: Personal Info, Goals & Style, Gear. Each saves as you go. */
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
@@ -79,13 +81,13 @@ export function style(root) {
     const focus = new Set(p.focusAreas ?? []);
     const modeSeg = SegmentedControl({ label: 'Use Hercules for', value: p.mode === 'nutrition' ? 'nutrition' : 'full',
       options: [{ value: 'full', label: 'Training + Diet' }, { value: 'nutrition', label: 'Diet Only' }],
-      onChange: (v) => save({ mode: v, ...(v === 'nutrition' && !['muscle', 'fat_loss', 'maintain'].includes(p.goal) ? { goal: 'maintain' } : {}) }) });
+      onChange: (v) => save({ mode: v, ...(v === 'nutrition' && !BODY_GOALS.includes(p.goal) ? { goal: 'maintain' } : {}) }) });
     if (p.mode === 'nutrition') {
       return [
         NavHeader({ title: 'Goals', back: { href: '#/profile', label: 'Profile' } }),
         modeSeg,
-        List(FieldRow({ title: 'Goal', control: Select({ value: p.goal, onChange: (v) => save({ goal: v }), options: [{ value: 'muscle', label: 'Bulk' }, { value: 'fat_loss', label: 'Cut' }, { value: 'maintain', label: 'Maintain' }] }) })),
-        h('p', { class: 'section__footer' }, 'Bulk ≈ 10% over maintenance, cut ≈ 15% under. Your calories and protein update right away.'),
+        List(FieldRow({ title: 'Goal', control: Select({ value: p.goal, onChange: (v) => save({ goal: v }), options: BODY_GOALS.map((g) => ({ value: g, label: GOAL_INFO[g].label })) }) })),
+        h('p', { class: 'section__footer' }, goalFooter(p.goal)),
       ];
     }
     return [
@@ -93,7 +95,7 @@ export function style(root) {
       modeSeg,
       List(
         FieldRow({ title: 'Experience', control: Select({ value: p.experience, onChange: (v) => save({ experience: v }), options: [{ value: 'beginner', label: 'Beginner (< 1 yr)' }, { value: 'intermediate', label: 'Intermediate (1–3 yrs)' }, { value: 'advanced', label: 'Advanced (3+ yrs)' }] }) }),
-        FieldRow({ title: 'Main goal', control: Select({ value: p.goal, onChange: (v) => save({ goal: v }), options: [{ value: 'muscle', label: 'Build muscle' }, { value: 'fat_loss', label: 'Lose fat' }, { value: 'performance', label: 'Performance' }, { value: 'consistency', label: 'Consistency' }, { value: 'maintain', label: 'Maintain' }] }) }),
+        FieldRow({ title: 'Body goal', control: Select({ value: p.goal, onChange: (v) => save({ goal: v }), options: [...BODY_GOALS, 'performance', 'consistency'].map((g) => ({ value: g, label: GOAL_INFO[g].label })) }) }),
         ListRow({ iconName: 'target', title: 'Focus areas', value: focus.size ? FOCUS_AREAS.filter((f) => focus.has(f.id)).map((f) => f.label).join(', ') : 'None', onClick: () => {
         const chips = h('div', { class: 'chips' });
         const paint = () => chips.replaceChildren(...FOCUS_AREAS.map((f) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(focus.has(f.id)), onClick: () => {

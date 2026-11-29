@@ -1,3 +1,4 @@
+import { GOAL_INFO, BODY_GOALS, pct } from '../../data/goals.js';
 /** Calorie & macro targets: Auto (Mifflin-St Jeor, shown with its working) or Manual. */
 import { icon } from '../../components/icons.js';
 import { openGoalSheet } from '../shared/hydration-ui.js';
@@ -13,7 +14,7 @@ import { approxAge } from '../../data/models.js';
 import { weightString, heightString } from '../../utils/units.js';
 import { liveScreen } from '../shared/live.js';
 
-const GOAL_OPTS = [{ value: 'maintain', label: 'Maintain weight' }, { value: 'muscle', label: 'Build muscle (+10%)' }, { value: 'fat_loss', label: 'Lose fat (−15%)' }, { value: 'performance', label: 'Performance (+5%)' }, { value: 'consistency', label: 'Consistency' }];
+const GOAL_OPTS = [...BODY_GOALS, 'performance', 'consistency'].map((g) => ({ value: g, label: `${GOAL_INFO[g].label}${GOAL_INFO[g].adj ? ` (${pct(g)})` : ''}` }));
 
 export function mount(root) {
   return liveScreen(root, async (refresh) => {
@@ -40,7 +41,7 @@ export function mount(root) {
     }
 
     const wg = await waterGoal(settings);
-    const explain = t.missing?.length ? '' : `Mifflin-St Jeor resting energy ${t.bmr} kcal × activity ${ACTIVITY_FACTORS[profile.activityLevel]} = ${t.tdee} kcal maintenance${t.goalApplied !== 'maintain' && t.goalApplied !== 'consistency' ? `, then ${t.goalApplied === 'fat_loss' ? '−15%' : t.goalApplied === 'muscle' ? '+10%' : '+5%'} for your goal` : ''}. Protein is set per kg of body weight for your goal. Fat is 27.5% of calories, carbs fill the rest, fiber 14 g per 1,000 kcal.${t.developing ? ' You’re still growing, so targets never go below maintenance.' : ''} These are estimates — real needs vary ±10% or more. Adjust with Manual mode anytime.`;
+    const explain = t.missing?.length ? '' : `Mifflin-St Jeor resting energy ${t.bmr} kcal × activity ${ACTIVITY_FACTORS[profile.activityLevel]} = ${t.tdee} kcal maintenance${GOAL_INFO[t.goalApplied]?.adj ? `, then ${pct(t.goalApplied)} for ${GOAL_INFO[t.goalApplied].label.toLowerCase()}` : ''}. Protein is set per kg of body weight for your goal. Fat is 27.5% of calories, carbs fill the rest, fiber 14 g per 1,000 kcal.${t.developing ? ' You’re still growing, so targets never go below maintenance.' : ''} These are estimates — real needs vary ±10% or more. Adjust with Manual mode anytime.`;
     const infoHeader = NavHeader({ title: 'Targets', back: { href: '#/nutrition', label: 'Nutrition' },
       trailing: !t.missing?.length && IconButton({ iconName: 'info', label: 'How targets work', onClick: () => openSheet({ title: 'How Targets Work', content: h('p', { class: 't-subhead c-2', style: { margin: 0, lineHeight: 1.45 } }, explain) }) }) });
     return [infoHeader, seg,

@@ -1,3 +1,4 @@
+import { FoodArt } from '../../components/food-art.js';
 /** Add Food: search USDA + brands, recent, saved, saved meals, my foods, barcode, custom. */
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
@@ -27,7 +28,7 @@ export async function mount(root, { params }) {
   const done = () => navigate(`#/meal?meal=${meal}&date=${date}`, { replace: true });
 
   const foodRow = (f) => ListRow({
-    title: f.name, subtitle: h('span', {}, `${f.brand ? `${f.brand} · ` : ''}${Math.round(f.nutrients.kcal)} kcal / ${f.basisLabel} · `, SourceBadge(f.verification)),
+    iconNode: FoodArt(f), title: f.name, subtitle: h('span', {}, `${f.brand ? `${f.brand} · ` : ''}${Math.round(f.nutrients.kcal)} kcal / ${f.basisLabel} · `, SourceBadge(f.verification)),
     chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)),
     onClick: () => openFoodSheet(f, { date, meal, onDone: done }),
   });
@@ -63,7 +64,7 @@ export async function mount(root, { params }) {
         const rec = await logFood(f, { date, meal, portionLabel: portion.label, portionGrams: portion.grams ?? null, quantity: portion.quantity ?? 1 });
         haptic('success'); toast(`Added ${f.name.split(',')[0]}`, { subtitle: `to ${MEAL_LABELS[meal]}`, actionLabel: 'Undo', onAction: () => removeFoodEntry(rec.id) });
       };
-      const oneTap = (title, subtitle, onAdd) => ListRow({ title, subtitle, chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)), onClick: onAdd });
+      const oneTap = (title, subtitle, onAdd, food) => ListRow({ iconNode: food ? FoodArt(food) : null, title, subtitle, chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)), onClick: onAdd });
       const blocks = [];
       if (prev) {
         const t = totals(prev.entries);
@@ -72,7 +73,7 @@ export async function mount(root, { params }) {
           async () => { await copyEntries(prev.entries, { date, meal }); haptic('success'); toast(`Copied ${prev.entries.length} items`, { subtitle: `${Math.round(t.kcal)} kcal` }); done(); })));
       }
       if (sugg.length) blocks.push(h('div', {}, h('div', { class: 'section__header t-footnote c-2' }, remaining.protein > 10 ? `Fill your macros · ${Math.round(remaining.protein)} g protein left` : `${Math.round(remaining.kcal)} kcal left`),
-        List(...sugg.slice(0, 2).map((x) => oneTap(x.food.name.split(',').slice(0, 2).join(','), `${x.portion.label} · ${x.kcal} kcal · ${x.protein} g protein`, quick(x.food, x.portion))))));
+        List(...sugg.slice(0, 2).map((x) => oneTap(x.food.name.split(',').slice(0, 2).join(','), `${x.portion.label} · ${x.kcal} kcal · ${x.protein} g protein`, quick(x.food, x.portion), x.food)))));
       const usual = recents.filter((f) => f.lastPortion).slice(0, 8);
       if (usual.length) blocks.push(h('div', {}, h('div', { class: 'section__header t-footnote c-2' }, 'Your usuals · tap to add'),
         h('div', { class: 'chips chips--scroll' }, usual.map((f) => h('button', { class: 'chip chip--add', type: 'button', onClick: quick(f, f.lastPortion) }, icon('plus', 14), f.name.split(',')[0])))));

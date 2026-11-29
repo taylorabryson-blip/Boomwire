@@ -6,7 +6,7 @@ A personal fitness and physical-performance operating system, built as an
 iPhone-first Progressive Web App with an architecture ready for a future
 native SwiftUI layer.
 
-**Status: v0.11.0 — drinks by the bottle with electrolytes, caffeine and vitamins (N13); Progress empty states that act.**
+**Status: v0.12.0 — scheduling that sticks (K10), Cratos AI with live web facts (C1–C5), progress photos, Bulk / Dirty Bulk / Recomp / Cut, snacks, real food photos, fuel nudges (N14).**
 
 ## Run it
 

@@ -1,9 +1,11 @@
+import { openQuickLog } from '../nutrition/quick-log-sheet.js';
 /**
  * Cratos — button-driven coach dashboard (fits one screen).
  * Week at a glance · next session with Start · fuel for today · recovery call · actions.
  * Chat is a secondary tool ("Ask Cratos").
  */
-import { openMoveSheet } from './move-sheet.js';
+import { openMoveSheet, openAddSheet, confirmResetWeek } from './move-sheet.js';
+import { weekChanges } from '../../engines/coach/week.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
 import { kratosAvatar } from '../../components/brand.js';
@@ -46,13 +48,23 @@ export function mount(root) {
     }
 
     const doneDays = new Set(completedWorkouts(workouts).map((w) => w.date));
-    const strip = diet ? null : h('div', { class: 'week-strip' }, DAY_SHORT.map((d, i) => {
+    // Week strip: tap a session to move it, tap a rest day to add one. Edits this week are marked.
+    const changes = plan.week?.ops?.length ? weekChanges({ sessions: plan.base?.sessions ?? [] }, plan) : new Map();
+    const skippedDays = new Set([...changes.values()].filter((c) => c.kind === 'skipped').map((c) => c.fromDay));
+    const stripDays = diet ? null : h('div', { class: 'week-strip' }, DAY_SHORT.map((d, i) => {
       const s = plan.sessions.find((x) => x.day === i);
+      const ch = s ? changes.get(s.uid) : null;
       const date = addDays(weekStart, i);
-      const cls = ['week-day', s && 'week-day--train', doneDays.has(date) && 'week-day--done', i === dow && 'week-day--today'].filter(Boolean).join(' ');
-      return h(s ? 'button' : 'div', { class: cls, ...(s ? { type: 'button', 'aria-label': `Move ${s.focus}`, onClick: () => openMoveSheet({ session: s, plan, availability: av }) } : {}) },
-        h('span', { class: 'week-day__dow' }, d[0]), h('span', { class: 'week-day__dot' }), h('span', { class: 'week-day__time' }, s ? fmt12(toMin(s.start)).replace(' ', '').replace(':00', '').toLowerCase() : 'rest'));
+      const past = i < dow;
+      const cls = ['week-day', s && 'week-day--train', doneDays.has(date) && 'week-day--done', i === dow && 'week-day--today', ch && 'week-day--edited', !s && skippedDays.has(i) && 'week-day--skipped', past && 'week-day--past'].filter(Boolean).join(' ');
+      const label = s ? `${s.focus}, ${DAY_NAMES[i]}${ch ? ` (${ch.kind} this week)` : ''}. Move` : `${DAY_NAMES[i]}: rest. Add a session`;
+      const tap = s ? () => openMoveSheet({ session: s, plan, availability: av, nextWeek: past }) : past ? null : () => openAddSheet({ day: i, plan, availability: av });
+      return h(tap ? 'button' : 'div', { class: cls, ...(tap ? { type: 'button', 'aria-label': label, onClick: tap } : {}) },
+        h('span', { class: 'week-day__dow' }, d[0]), h('span', { class: 'week-day__dot' }),
+        h('span', { class: 'week-day__time' }, s ? fmt12(toMin(s.start)).replace(' ', '').replace(':00', '').toLowerCase() : skippedDays.has(i) ? 'skip' : 'rest'));
     }));
+    const strip = stripDays && h('div', { class: 'stack stack--tight' }, stripDays,
+      changes.size ? h('div', { class: 'week-edited' }, h('span', {}, `This week: ${changes.size} change${changes.size > 1 ? 's' : ''}`), h('button', { type: 'button', class: 'link', onClick: confirmResetWeek }, 'Reset Week')) : null);
 
     const n = nextSession(plan, now);
     const s = n?.session;
@@ -64,7 +76,7 @@ export function mount(root) {
         const logged = food.some((f) => f.meal === m.label.toLowerCase() && !f.deletedAt);
         const past = toMin(m.time) + 90 < nowMin;
         return h('button', { class: `meal-time${logged ? ' is-done' : ''}${past && !logged ? ' is-missed' : ''}`, type: 'button',
-          onClick: () => import('../nutrition/quick-log-sheet.js').then((q) => q.openQuickLog({ date: today, meal: m.label.toLowerCase() })) },
+          onClick: () => openQuickLog({ date: today, meal: m.label.toLowerCase() }) },
           h('span', { class: 'meal-time__label' }, m.label), h('span', { class: 'meal-time__time num' }, fmt12(toMin(m.time))),
           h('span', { class: 'meal-time__state' }, logged ? icon('check', 14) : icon('mic', 14)));
       }))) : null;
@@ -80,7 +92,7 @@ export function mount(root) {
         h('div', { class: 'btn-row' },
           Button({ label: n.inDays === 0 ? `Start ${s.focus}` : 'Start Early', variant: n.inDays === 0 ? 'primary' : undefined, iconName: 'play',
             onClick: async () => { const w = await startWorkout({ name: s.focus, exercises: s.exercises, planFocus: s.focus }); navigate(`#/workout?id=${w.id}`); } }),
-          Button({ label: 'Move', iconName: 'calendar', onClick: () => openMoveSheet({ session: s, plan, availability: av }) })))
+          Button({ label: 'Move', iconName: 'calendar', onClick: () => openMoveSheet({ session: s, plan, availability: av, nextWeek: s.day < dow }) })))
       : null;
 
     const t = totals(food);
@@ -91,7 +103,7 @@ export function mount(root) {
         h('span', { class: 'list-row__icon' }, icon('apple', 17)),
         h('div', { class: 'grow' },
           h('div', { class: 't-headline' }, hasT ? `${Math.max(0, Math.round(targets.kcal - t.kcal))} kcal · ${Math.max(0, Math.round(targets.protein - t.protein))} g protein left` : 'Set nutrition targets'),
-          h('div', { class: 't-footnote c-2' }, diet ? (targets?.goalApplied === 'fat_loss' ? 'Cutting · keep protein high' : targets?.goalApplied === 'muscle' ? 'Bulking · hit your calories' : 'Maintaining') : meal ? `Eat ~${fmt12(toMin(meal.pre.time))} · protein meal by ${fmt12(toMin(meal.post.time))}` : 'Rest day: keep protein high, eat normally.')),
+          h('div', { class: 't-footnote c-2' }, diet ? ({ fat_loss: 'Cutting · keep protein high', recomp: 'Recomp · protein every meal, train hard', muscle: 'Bulking · hit your calories', dirty_bulk: 'Dirty bulk · eat, eat, eat' }[targets?.goalApplied] ?? 'Maintaining') : meal ? `Eat ~${fmt12(toMin(meal.pre.time))} · protein meal by ${fmt12(toMin(meal.post.time))}` : 'Rest day: keep protein high, eat normally.')),
         h('span', { class: 'list-row__chevron' }, icon('chevronRight', 16))));
 
     const r = readiness(check);

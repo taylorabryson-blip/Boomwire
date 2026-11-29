@@ -1,3 +1,4 @@
+import { GOAL_INFO, BODY_GOALS, pct } from '../../data/goals.js';
 /**
  * Cratos setup wizard — the button-driven way to give Cratos your life.
  * Nine steps, one screen each. On finish it saves the schedule + profile
@@ -62,7 +63,7 @@ export async function mount(root) {
   const STEPS = [
     { q: 'What do you want from Hercules?', hint: 'You can change this anytime in Profile.', ok: () => st.mode, view: () => h('div', { class: 'choice-grid' },
       choice('Train & eat right', 'Workouts, plan and nutrition', st.mode === 'full', () => { st.mode = 'full'; }),
-      choice('Just my diet', 'Bulk, cut or maintain — calories, protein, water', st.mode === 'nutrition', () => { st.mode = 'nutrition'; if (!['muscle', 'fat_loss', 'maintain'].includes(st.goal)) st.goal = null; })) },
+      choice('Just my diet', 'Bulk, cut, recomp or maintain: calories, protein, water', st.mode === 'nutrition', () => { st.mode = 'nutrition'; if (!BODY_GOALS.includes(st.goal)) st.goal = null; })) },
     { q: 'Do you work or go to school?', skip: diet, hint: 'Cratos plans around anything you can’t move.', ok: () => st.commit, view: () => h('div', { class: 'choice-grid' },
       choice('Work', 'Job or shifts', st.commit === 'work', () => { st.commit = 'work'; }), choice('School', 'Classes', st.commit === 'school', () => { st.commit = 'school'; }),
       choice('Both', 'Work and school', st.commit === 'both', () => { st.commit = 'both'; }), choice('Neither', 'My days are open', st.commit === 'none', () => { st.commit = 'none'; })) },
@@ -81,12 +82,8 @@ export async function mount(root) {
     { q: 'Where do you train?', skip: diet, hint: 'Fine-tune exact equipment anytime in Profile → Gear.', ok: () => st.env, view: () => h('div', { class: 'stack' },
       h('div', { class: 'choice-grid' }, ENVIRONMENTS.map((e) => choice(e.label, `${e.gear.length} items`, st.env === e.id, () => { st.env = e.id; }))),
       h('div', { class: 'choice-grid' }, ['beginner', 'intermediate', 'advanced'].map((x) => choice(x[0].toUpperCase() + x.slice(1), { beginner: '< 1 year', intermediate: '1–3 years', advanced: '3+ years' }[x], st.experience === x, () => { st.experience = x; })))) },
-    { q: 'What’s your main goal?', hint: 'Sets your daily calories and protein.', ok: () => st.goal, view: () => h('div', { class: 'choice-grid' }, ...(diet() ? [
-      choice('Bulk', 'Gain weight: ~10% over maintenance', st.goal === 'muscle', () => { st.goal = 'muscle'; }),
-      choice('Cut', 'Lose fat: ~15% under maintenance', st.goal === 'fat_loss', () => { st.goal = 'fat_loss'; }),
-      choice('Maintain', 'Hold your weight', st.goal === 'maintain', () => { st.goal = 'maintain'; })] : [
-      choice('Build muscle', 'Small surplus, high protein', st.goal === 'muscle', () => { st.goal = 'muscle'; }), choice('Lose fat', 'Moderate deficit, keep muscle', st.goal === 'fat_loss', () => { st.goal = 'fat_loss'; }),
-      choice('Performance', 'Fuel training', st.goal === 'performance', () => { st.goal = 'performance'; }), choice('Maintain', 'Hold where you are', st.goal === 'maintain', () => { st.goal = 'maintain'; })])) },
+    { q: 'What do you want your body to do?', hint: 'Training builds muscle in all of these. This sets your calories and protein.', ok: () => st.goal, view: () => h('div', { class: 'choice-grid' },
+      ...BODY_GOALS.map((g) => choice(GOAL_INFO[g].label, `${GOAL_INFO[g].blurb} (${pct(g)})`, st.goal === g, () => { st.goal = g; }))) },
     { q: 'About your body', hint: 'Used only to calculate your nutrition targets. Stays on this device. Skip anything you’d rather not share.', ok: () => true, view: () => List(
       FieldRow({ title: 'Birth year', control: sel('birthYear', Array.from({ length: 80 }, (_, i) => [year - 10 - i, String(year - 10 - i)])) }),
       FieldRow({ title: 'Sex', control: sel('sex', [['male', 'Male'], ['female', 'Female'], ['unspecified', 'Prefer not to say']]) }),
@@ -130,7 +127,7 @@ export async function mount(root) {
     await saveAvailability(availability);
     const profile = await repo.getProfile();
     const plan = diet() ? dietPlan(availability) : planWeek({ availability, profile, today: new Date() });
-    await savePlan(plan);
+    await savePlan(plan, { reset: true }); // a fresh setup starts a clean week
     haptic('success');
     const t = await activeTargets();
     island.flash(diet()

@@ -33,6 +33,7 @@ export function mount(root) {
         FieldRow({ title: 'Workouts', control: prefs.workout.enabled
           ? h('span', { class: 'row', style: { gap: '10px' } }, Select({ value: prefs.workout.leadMin, placeholder: '30 min', onChange: (v) => set('workout', { leadMin: Number(v) || 30 }), options: [10, 15, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min before` })) }), Switch({ checked: true, label: 'Workout reminders', onChange: (v) => set('workout', { enabled: v }) }))
           : Switch({ checked: false, label: 'Workout reminders', onChange: (v) => set('workout', { enabled: v }) }) }),
+        FieldRow({ title: 'Fuel nudges', control: Switch({ checked: prefs.fuel?.enabled !== false, label: 'Fuel nudges', onChange: (v) => set('fuel', { enabled: v }) }) }),
         FieldRow({ title: 'Water', control: Switch({ checked: prefs.water.enabled, label: 'Water reminders', onChange: (v) => set('water', { enabled: v }) }) }),
         FieldRow({ title: 'Meals around training', control: Switch({ checked: prefs.meals.enabled, label: 'Meal reminders', onChange: (v) => set('meals', { enabled: v }) }) }),
         FieldRow({ title: 'Rest days', control: Switch({ checked: prefs.rest.enabled, label: 'Rest-day reminders', onChange: (v) => set('rest', { enabled: v }) }) }),

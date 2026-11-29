@@ -14,7 +14,7 @@ import { isDateKey } from '../utils/dates.js';
 import { GEAR, ENVIRONMENTS, STYLES, FOCUS_AREAS } from './exercises/gear.js';
 
 export const PROVENANCE = ['recorded', 'measured', 'estimated'];
-export const GOALS = ['maintain', 'muscle', 'fat_loss', 'consistency', 'performance'];
+export const GOALS = ['maintain', 'muscle', 'dirty_bulk', 'recomp', 'fat_loss', 'consistency', 'performance'];
 export const ACTIVITY = ['sedentary', 'light', 'moderate', 'very', 'extra'];
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
 export const NUTRIENT_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'sodium', 'satfat',
@@ -183,6 +183,16 @@ export const SCHEMAS = {
     fields: { kind: { type: 'enum', values: ['availability', 'plan'], required: true } },
     custom: (r) => (r.kind === 'availability' ? validateAvailability(r) : validatePlan(r)),
   },
+  progressPhotos: {
+    phase: 12,
+    fields: {
+      date: { type: 'date', required: true },
+      part: { type: 'enum', values: ['arms', 'chest', 'shoulders', 'back', 'abs', 'legs', 'glutes', 'calves', 'full'], required: true },
+      dataUrl: { type: 'string', required: true },
+      note: { type: 'text', nullable: true, max: 500 },
+    },
+    custom: (r) => (typeof r.dataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(r.dataUrl) && r.dataUrl.length < 1_500_000 ? [] : ['photo must be a JPEG/PNG under ~1 MB']),
+  },
   coachMessages: {
     phase: 4,
     fields: {
@@ -201,6 +211,7 @@ export const STORE_LABELS = {
   exercises: 'Custom exercises', foods: 'Custom foods', foodLogs: 'Food entries',
   recoveryLogs: 'Recovery entries', schedules: 'Schedules', coach: 'Cratos plan & schedule',
   coachMessages: 'Cratos messages',
+  progressPhotos: 'Progress photos',
 };
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;

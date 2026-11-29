@@ -5,6 +5,8 @@
  *   protein  — high protein per serving        dense  — easy calories (bulking)
  *   quick    — fast-digesting sugar/carbs       fiber  — fiber-rich
  *   recovery — protein + carbs after training   light  — low calorie, filling
+ *   snack    — snack foods                      treat  — sweets (never pushed on a cut)
+ *   dirty    — fast food & dirty-bulk combos     combo  — several foods at once
  * `step` is the smallest sensible quantity change (1 = whole items).
  */
 export const SUGGESTION_FOODS = [
@@ -46,6 +48,46 @@ export const SUGGESTION_FOODS = [
   { key: 'choc_milk', id: 170880, name: 'Chocolate milk', portion: ['1 cup', 250], step: 1, roles: ['recovery', 'quick'] },
   { key: 'fruit_snacks', id: 170279, name: 'Fruit snacks', portion: ['1 pouch', 26], step: 1, roles: ['quick'] },
   { key: 'pretzels', id: 167555, name: 'Pretzels', portion: ['1 oz', 28.4], step: 1, roles: ['quick'] },
+  // Snacks (role snack; lighter ones also 'light')
+  { key: 'chips', id: 169677, name: 'Potato chips', portion: ['1 oz bag', 28.4], step: 1, roles: ['snack', 'dense'] },
+  { key: 'tortilla_chips', id: 167558, name: 'Tortilla chips', portion: ['1 oz', 28.4], step: 1, roles: ['snack'] },
+  { key: 'micro_popcorn', id: 167549, name: 'Microwave popcorn', portion: ['3 cups', 33], step: 1, roles: ['snack'] },
+  { key: 'cheese_crackers', id: 174975, name: 'Cheese crackers', portion: ['1 oz', 28.4], step: 1, roles: ['snack'] },
+  { key: 'mixed_nuts', id: 168599, name: 'Mixed nuts', portion: ['1 oz', 28.4], step: 1, roles: ['snack', 'dense'] },
+  { key: 'cashews', id: 169421, name: 'Cashews', portion: ['1 oz', 28.4], step: 1, roles: ['snack', 'dense'] },
+  { key: 'rice_cakes', id: 167557, name: 'Rice cakes', portion: ['2 cakes', 18], step: 1, roles: ['snack', 'light'] },
+  { key: 'hummus_carrots', name: 'Hummus & baby carrots', portion: ['1 snack', null], step: 1, roles: ['snack', 'light', 'fiber'],
+    parts: [[174289, 30, '2 tbsp hummus'], [168568, 85, '10 baby carrots']] },
+  { key: 'strawberries', id: 167762, name: 'Strawberries', portion: ['1 cup', 152], step: 1, roles: ['snack', 'light', 'fiber'] },
+  { key: 'applesauce', id: 167772, name: 'Applesauce cup', portion: ['1 cup', 113], step: 1, roles: ['snack', 'light'] },
+  { key: 'cookies', id: 172717, name: 'Chocolate chip cookies', portion: ['2 cookies', 30], step: 1, roles: ['snack', 'treat'] },
+  { key: 'ice_cream', id: 167575, name: 'Vanilla ice cream', portion: ['1 cup', 132], step: 0.5, roles: ['snack', 'treat', 'dense'] },
+  { key: 'choc_ice_cream', id: 168809, name: 'Chocolate ice cream', portion: ['1 cup', 132], step: 0.5, roles: ['snack', 'treat', 'dense'] },
+  { key: 'donut', id: 172758, name: 'Glazed doughnut', portion: ['1 doughnut', 60], step: 1, roles: ['snack', 'treat'] },
+  { key: 'pop_tart', id: 167927, name: 'Toaster pastry', portion: ['1 pastry', 52], step: 1, roles: ['snack', 'treat'] },
+  { key: 'snickers', id: 169589, name: 'Snickers bar', portion: ['1 bar', 52.7], step: 1, roles: ['snack', 'treat'] },
+  { key: 'reeses', id: 168763, name: 'Reese’s cups', portion: ['2 cups', 42], step: 1, roles: ['snack', 'treat'] },
+  // Fast food (dirty bulk)
+  { key: 'double_cheese', id: 170293, name: 'Double cheeseburger', portion: ['1 burger', 165], step: 1, roles: ['dirty'] },
+  { key: 'fries', id: 170698, name: 'French fries', portion: ['1 medium', 117], step: 1, roles: ['dirty'] },
+  { key: 'shake', id: 173226, name: 'Vanilla shake', portion: ['16 oz', 333], step: 1, roles: ['dirty'] },
+  { key: 'tenders', id: 173321, name: 'Chicken tenders', portion: ['4 tenders', 135], step: 1, roles: ['dirty', 'protein'] },
+  { key: 'pizza', id: 170370, name: 'Pepperoni pizza', portion: ['2 slices', 160], step: 1, roles: ['dirty'] },
+  { key: 'burrito', id: 170734, name: 'Bean burrito', portion: ['1 burrito', 198], step: 1, roles: ['dirty'] },
+  { key: 'mcflurry', id: 173304, name: 'Oreo McFlurry', portion: ['1 regular', 348], step: 1, roles: ['dirty', 'treat'] },
+  // Dirty bulk combos (USDA ingredients summed)
+  { key: 'drive_thru', name: 'Drive-thru run', portion: ['burger, fries & shake', null], step: 1, roles: ['dirty', 'combo'],
+    parts: [[170293, 165, 'Double cheeseburger'], [170698, 117, 'Medium fries'], [173226, 333, '16 oz vanilla shake']] },
+  { key: 'bananas_chips', name: 'Bananas & chips', portion: ['2 bananas + 2 oz chips', null], step: 1, roles: ['dirty', 'combo'],
+    parts: [[173944, 236, '2 bananas'], [169677, 56.7, '2 oz potato chips']] },
+  { key: 'gas_station', name: 'Bulk shake', portion: ['1 big glass', null], step: 1, roles: ['dirty', 'combo'],
+    parts: [[171265, 488, '2 cups whole milk'], [173944, 118, '1 banana'], [174266, 32, '2 tbsp peanut butter'], [173904, 40.5, '1/2 cup oats']] },
+  { key: 'avo_toast', name: 'Avocado toast', portion: ['2 slices', null], step: 1, roles: ['dirty', 'combo', 'dense'],
+    parts: [[174924, 58, '2 slices white bread'], [171705, 136, '1 whole avocado']] },
+  { key: 'pbj_milk', name: 'PB&J + whole milk', portion: ['1 sandwich + 1 cup', null], step: 1, roles: ['dirty', 'combo'],
+    parts: [[174924, 58, '2 slices white bread'], [174266, 32, '2 tbsp peanut butter'], [169642, 21, '1 tbsp jelly'], [171265, 244, '1 cup whole milk']] },
+  { key: 'pizza_night', name: 'Pizza night', portion: ['3 slices', null], step: 1, roles: ['dirty', 'combo'],
+    parts: [[170370, 240, '3 slices pepperoni pizza']] },
   // Fiber / light
   { key: 'black_beans', id: 173735, name: 'Black beans', portion: ['1/2 cup', 86], step: 0.5, roles: ['fiber', 'protein'] },
   { key: 'lentils', id: 172421, name: 'Lentils', portion: ['1/2 cup', 99], step: 0.5, roles: ['fiber', 'protein'] },

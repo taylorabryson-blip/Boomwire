@@ -6,7 +6,7 @@ import { icon } from '../../components/icons.js';
 import { Button, SegmentedControl } from '../../components/primitives.js';
 import { openSheet, toast } from '../../components/overlays.js';
 import { haptic } from '../../components/haptics.js';
-import { listen, canListen } from '../../services/voice.js';
+import { listen, canListen, listenErrorText } from '../../services/voice.js';
 import { resolveMeal, logResolved, entryKcal, entryNutrient, shortName, mealForNow } from '../../services/nutrition/quick-log.js';
 import { matchPortion } from '../../engines/nutrition/meal-parser.js';
 import { localDateKey } from '../../utils/dates.js';
@@ -31,8 +31,8 @@ export function openQuickLog({ meal = mealForNow(), date = localDateKey(), autoL
     rec = listen({
       onPartial: (t) => { transcript.textContent = t; status.textContent = 'Listening…'; },
       onFinal: (t) => { stop(); run(t); },
-      onError: (code) => { stop(); status.textContent = code === 'not-allowed' ? 'Microphone blocked — type instead, or allow it in Settings.' : 'Didn’t catch that. Try again or type it.'; },
-      onEnd: () => { if (rec) stop(); },
+      onError: (code) => { stop(); const m = listenErrorText(code); status.textContent = m ? `${m.title}. ${m.subtitle}` : 'Didn’t catch that. Tap the mic and try again, or type it.'; },
+      onEnd: () => { if (rec) { stop(); if (!transcript.textContent) status.textContent = 'Didn’t hear anything. Tap the mic and talk.'; } },
     });
     if (!rec) { status.textContent = 'Tap the field and use your keyboard’s 🎤 key.'; input.focus(); return; }
     micBtn.classList.add('is-listening'); status.textContent = 'Listening…'; transcript.textContent = '';
@@ -90,6 +90,7 @@ export function openQuickLog({ meal = mealForNow(), date = localDateKey(), autoL
   const wrap = h('div', { class: 'ql' }, h('div', { class: 'ql__hero' }, micBtn, transcript, status), input, list, footer);
   paint();
   const sheet = openSheet({ title: 'What did you eat?', content: wrap, onClose: stop });
-  if (autoListen && canListen()) setTimeout(startListening, 350);
+  // Start right away, inside the tap: iPhone only allows the mic from a tap.
+  if (autoListen && canListen()) startListening();
   return sheet;
 }

@@ -69,28 +69,59 @@ export function speak(text, prefs = VOICE_DEFAULTS) {
 export const stopSpeaking = () => synth?.cancel();
 
 /**
+ * iOS only lets a page talk after a tap. Call this inside the tap handler; later
+ * speak() calls (after an await) then work.
+ */
+let unlocked = false;
+export function unlockSpeech() {
+  if (!synth || unlocked) return;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); unlocked = true; } catch { /* ignore */ }
+  voices();
+}
+
+/** Friendly text for recognition errors. */
+export function listenErrorText(code) {
+  if (code === 'not-allowed') return { title: 'Microphone blocked', subtitle: 'Settings → Safari (or Hercules) → Microphone → Allow.' };
+  if (code === 'service-not-allowed') return { title: 'Turn on Dictation', subtitle: 'Settings → General → Keyboard → Enable Dictation, then try again.' };
+  if (code === 'network') return { title: 'Voice needs internet', subtitle: 'Apple’s dictation is online. Try again with a connection.' };
+  if (code === 'audio-capture') return { title: 'No microphone found', subtitle: 'Check that nothing else is using the mic.' };
+  return null;
+}
+
+/**
  * Listen once. Returns a controller { stop() } or null when unsupported.
  * onPartial(text) fires while talking; onFinal(text) when done; onError(code).
+ * iPhone quirks handled: Safari often ends without marking a result final (we use
+ * the last words heard), and can keep listening after you stop talking (we stop
+ * after a short silence).
  */
-export function listen({ onPartial, onFinal, onError, onEnd } = {}) {
+export function listen({ onPartial, onFinal, onError, onEnd, silenceMs = 1400 } = {}) {
   if (!SR) return null;
   stopSpeaking();
+  unlockSpeech();
   const r = new SR();
   r.lang = navigator.language || 'en-US';
   r.interimResults = true;
   r.continuous = false;
   r.maxAlternatives = 1;
-  let finalText = '';
+  let heard = '';
+  let done = false;
+  let quiet = null;
+  let failed = false;
+  const finish = () => { if (done) return; done = true; clearTimeout(quiet); try { r.stop(); } catch { /* */ } if (!failed && heard.trim()) onFinal?.(heard.trim()); onEnd?.(); };
   r.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i];
-      if (res.isFinal) finalText += res[0].transcript; else interim += res[0].transcript;
-    }
-    onPartial?.((finalText + interim).trim());
+    // Rebuild from every result: iOS sometimes resends earlier ones.
+    let text = '';
+    for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+    heard = text.replace(/\s+/g, ' ');
+    onPartial?.(heard.trim());
+    clearTimeout(quiet);
+    quiet = setTimeout(finish, silenceMs);
   };
-  r.onerror = (e) => onError?.(e.error);
-  r.onend = () => { if (finalText.trim()) onFinal?.(finalText.trim()); onEnd?.(); };
+  r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return; failed = true; onError?.(e.error); };
+  r.onend = finish;
   try { r.start(); } catch { onError?.('start'); return null; }
-  return { stop: () => { try { r.stop(); } catch { /* already stopped */ } } };
+  // Nothing at all after 8 s: give up quietly.
+  quiet = setTimeout(finish, 8000);
+  return { stop: finish };
 }

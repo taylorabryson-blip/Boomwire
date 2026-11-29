@@ -5,6 +5,7 @@
  * The same list drives in-app reminders and the push server.
  */
 import { toMin, toHHMM, fmt12 } from '../coach/parser.js';
+import { applyOps, withUids } from '../coach/week.js';
 
 export const DEFAULT_REMINDERS = Object.freeze({
   workout: { enabled: true, leadMin: 30 },
@@ -12,11 +13,12 @@ export const DEFAULT_REMINDERS = Object.freeze({
   meals: { enabled: false },
   rest: { enabled: false, time: '09:00' },
   checkin: { enabled: false, day: 6, time: '18:00' },
+  fuel: { enabled: true },
 });
 
 const ALL = [0, 1, 2, 3, 4, 5, 6];
 
-export function buildReminders(prefs, plan) {
+function weeklyReminders(prefs, plan) {
   const p = { ...DEFAULT_REMINDERS, ...(prefs ?? {}) };
   const out = [];
   const sessions = plan?.sessions ?? [];
@@ -50,9 +52,45 @@ export function buildReminders(prefs, plan) {
   return out;
 }
 
-/** Reminders due at a local moment (exact minute match). */
+const dkey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const sig = (r) => `${r.time}|${r.title}|${r.body}`;
+
+/**
+ * Reminders for the plan (K10-aware). Your regular week (plan.base) becomes
+ * weekly reminders. Where this week differs (a moved, skipped or extra session),
+ * the weekly reminder gets `except: [date]` for that day and a one-off
+ * reminder with `dates: [date]` is added, so this-week changes never repeat.
+ * Covers this week and next week (edits can target either).
+ */
+export function buildReminders(prefs, plan, today = new Date()) {
+  const ops = plan?.week?.ops ?? [];
+  if (!plan?.base || !ops.length) return weeklyReminders(prefs, plan);
+  const baseView = withUids({ ...plan, ...plan.base });
+  const base = weeklyReminders(prefs, baseView);
+  const dow = (today.getDay() + 6) % 7;
+  const monday = new Date(today); monday.setDate(monday.getDate() - dow);
+  const out = base.map((r) => ({ ...r }));
+  // This week (from today) and next week, each with its own edits.
+  for (let w = 0; w < 2; w++) {
+    const wkStart = new Date(monday); wkStart.setDate(wkStart.getDate() + 7 * w);
+    const wk = dkey(wkStart);
+    const wkOps = ops.filter((o) => (o.wk ?? dkey(monday)) === wk);
+    if (!wkOps.length) continue;
+    const cur = weeklyReminders(prefs, w === 0 ? plan : applyOps(baseView, wkOps));
+    for (let d = w === 0 ? dow : 0; d <= 6; d++) {
+      const x = new Date(wkStart); x.setDate(x.getDate() + d);
+      const date = dkey(x);
+      const b = base.filter((r) => r.days.includes(d)), c = cur.filter((r) => r.days.includes(d));
+      for (const r of b) if (!c.some((y) => y.kind === r.kind && sig(y) === sig(r))) { const o = out.find((y) => y.id === r.id); o.except = [...(o.except ?? []), date]; }
+      for (const r of c) if (!b.some((y) => y.kind === r.kind && sig(y) === sig(r))) out.push({ ...r, id: `${r.id}@${date}`.slice(0, 40), days: [d], dates: [date] });
+    }
+  }
+  return out;
+}
+
+/** Reminders due at a local moment (exact minute match), honoring one-off dates and exceptions. */
 export function dueAt(reminders, date) {
-  const day = (date.getDay() + 6) % 7;
+  const day = (date.getDay() + 6) % 7, key = dkey(date);
   const hhmm = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  return reminders.filter((r) => r.days.includes(day) && r.time === hhmm);
+  return reminders.filter((r) => r.days.includes(day) && r.time === hhmm && !(r.except ?? []).includes(key) && (!r.dates || r.dates.includes(key)));
 }

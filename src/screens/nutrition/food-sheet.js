@@ -1,3 +1,4 @@
+import { FoodArt } from '../../components/food-art.js';
 /** Food detail sheet: source, portion picker, quantity, live nutrition, add/save. */
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
@@ -43,12 +44,12 @@ export async function openFoodSheet(food, { date, meal, entry = null, onDone } =
     const servings = food.basisGrams ? servingsFor(food, { portionGrams: grams, quantity: qty }) : qty;
     const n = Object.fromEntries(Object.entries(food.nutrients).map(([k, v]) => [k, v == null ? null : v * servings]));
     nut.replaceChildren(...[['kcal', 'Calories', 0, ''], ['protein', 'Protein', 1, 'g'], ['carbs', 'Carbs', 1, 'g'], ['fat', 'Fat', 1, 'g']].map(([k, l, d, u]) =>
-      h('div', { class: 'tile' }, h('div', { class: 'tile__value' }, fmt(n[k], d), h('span', { class: 'stat__unit' }, u)), h('div', { class: 'tile__label' }, l))));
+      { const v = fmt(n[k], (n[k] ?? 0) >= 100 ? 0 : d); return h('div', { class: 'tile' }, h('div', { class: `tile__value${String(v).length > 3 ? ' tile__value--long' : ''}` }, v, h('span', { class: 'stat__unit' }, u)), h('div', { class: 'tile__label' }, l)); }));
     // Every nutrient the label gives: the basics, then electrolytes, caffeine and vitamins.
     const extras = Object.entries(EXTRA_NUTRIENTS).filter(([k]) => n[k] != null).map(([k, [l, u]]) => `${l} ${fmt(n[k], u === 'mcg' || n[k] < 10 ? 1 : 0)} ${u}`);
-    extra.replaceChildren(
+    extra.replaceChildren(...[
       h('div', {}, `Fiber ${fmt(n.fiber, 1)} g · Sugars ${fmt(n.sugars, 1)} g · Sat. fat ${fmt(n.satfat, 1)} g · Sodium ${fmt(n.sodium)} mg`),
-      extras.length ? h('div', { class: 'extra-nutrients' }, extras.join(' · ')) : null);
+      extras.length ? h('div', { class: 'extra-nutrients' }, extras.join(' · ')) : null].filter(Boolean));
     gramsLine.textContent = grams ? `${fmt(grams * qty, 1)} g total · values per ${food.basisLabel}: ${fmt(food.nutrients.kcal)} kcal`
       : isDrink ? `${qty} × ${label} · adds ${volumeString(food.drinkMl * qty, units)} to your water` : `${qty} × ${label}`;
   }
@@ -69,7 +70,8 @@ export async function openFoodSheet(food, { date, meal, entry = null, onDone } =
   const sheet = openSheet({
     title: entry ? 'Edit Entry' : isDrink ? 'Add Drink' : 'Add Food',
     content: h('div', { class: 'stack' },
-      h('div', { class: 'row', style: { alignItems: 'flex-start' } },
+      h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '12px' } },
+        FoodArt(food, { size: 56 }),
         h('div', { class: 'grow' }, h('div', { class: 't-headline' }, food.name), food.brand && h('div', { class: 't-footnote c-2' }, food.brand), h('div', { style: { marginTop: '4px' } }, SourceBadge(food.verification))),
         star),
       portionChips,

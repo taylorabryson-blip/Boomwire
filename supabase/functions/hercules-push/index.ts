@@ -40,6 +40,7 @@ async function sha256(s: string) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PUSH_HOSTS = [/(^|\.)push\.apple\.com$/, /^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
 
 function cleanSubscription(s: any) {
@@ -60,6 +61,9 @@ function cleanReminders(list: any) {
       id: r.id.slice(0, 40), time: r.time, days,
       title: String(r.title ?? "Hercules").slice(0, 80), body: String(r.body ?? "").slice(0, 160),
       url: typeof r.url === "string" && r.url.startsWith("#/") ? r.url.slice(0, 60) : "#/home",
+      // K10: one-off reminders (dates) and weekly reminders skipped on given dates (except).
+      ...(Array.isArray(r.dates) ? { dates: r.dates.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 14) } : {}),
+      ...(Array.isArray(r.except) ? { except: r.except.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 14) } : {}),
     }];
   });
 }
@@ -108,6 +112,7 @@ async function tick() {
       const [hh, mm] = r.time.split(":").map(Number);
       const diff = t.min - (hh * 60 + mm);
       if (!r.days.includes(t.day) || diff < 0 || diff >= 5 || last[r.id] === t.date) continue;
+      if ((r.except ?? []).includes(t.date) || (r.dates && !r.dates.includes(t.date))) continue;
       const res = await send(row.subscription, { title: r.title, body: r.body, url: r.url, tag: r.id });
       if (res === "gone") { gone = true; break; }
       last[r.id] = t.date; changed = true; if (res === "ok") sent++;

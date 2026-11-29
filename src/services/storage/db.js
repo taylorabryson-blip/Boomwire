@@ -76,6 +76,14 @@ export const MIGRATIONS = [
       profiles.put({ ...p, gear, updatedAt: new Date().toISOString(), rev: p.rev + 1 });
     };
   },
+
+  // v4 — Progress photos (kept only on this phone).
+  (db) => {
+    if (db.objectStoreNames.contains('progressPhotos')) return;
+    const s = db.createObjectStore('progressPhotos', { keyPath: 'id' });
+    s.createIndex('byDate', 'date');
+    s.createIndex('byUpdatedAt', 'updatedAt');
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

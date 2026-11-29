@@ -1,3 +1,4 @@
+import { GOAL_INFO } from '../../data/goals.js';
 /**
  * Nutrition calculations — pure, deterministic. Documented in docs/CALCULATIONS.md (N1–N8).
  *
@@ -77,12 +78,13 @@ export function computeTargets({ weightKg, heightCm, age, sex, activityLevel, go
   const bmr = mifflinStJeor({ weightKg, heightCm, age, sex });
   const tdee = bmr * ACTIVITY_FACTORS[activityLevel];
   const developing = age < 19;
-  const g = developing && goal === 'fat_loss' ? 'maintain' : goal ?? 'maintain';
-  const adj = { muscle: 0.10, performance: 0.05, fat_loss: -0.15 }[g] ?? 0;
+  // Still growing: never below maintenance, and no dirty bulk.
+  const g = developing && (goal === 'fat_loss' || goal === 'recomp') ? 'maintain' : developing && goal === 'dirty_bulk' ? 'muscle' : goal ?? 'maintain';
+  const adj = GOAL_INFO[g]?.adj ?? 0;
   let kcal = Math.max(bmr, tdee * (1 + adj));
   if (developing) kcal = Math.max(kcal, tdee);
   kcal = Math.round(kcal / 10) * 10;
-  const ppk = { muscle: 1.8, fat_loss: 2.0, performance: 1.6 }[g] ?? 1.4;
+  const ppk = GOAL_INFO[g]?.ppk ?? 1.4;
   const protein = Math.round(weightKg * ppk);
   const fat = Math.round((kcal * 0.275) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));

@@ -3,17 +3,17 @@ import { h } from '../../components/dom.js';
 import { NavHeader, Section, List, FieldRow, ListRow, SegmentedControl, Stepper, Button, Card, EmptyState, TimeField } from '../../components/primitives.js';
 import { confirmSheet, openSheet, toast } from '../../components/overlays.js';
 import * as repo from '../../services/storage/repository.js';
-import { getAvailability, saveAvailability, savePlan } from '../../services/coach.js';
+import { getAvailability, saveAvailability, regeneratePlan, getPlan } from '../../services/coach.js';
 import { DEFAULT_AVAILABILITY, planWeek } from '../../engines/coach/planner.js';
 import { DAY_SHORT, fmtRange, fmt12, toMin } from '../../engines/coach/parser.js';
 import { summarizeBlocks } from '../../engines/coach/kratos.js';
 import { liveScreen } from '../shared/live.js';
 import { PlanCard } from './plan-card.js';
 
+// Changing your schedule re-plans, but your moves are replayed on top (K10).
 async function save(av) {
   await saveAvailability(av);
-  const profile = await repo.getProfile();
-  await savePlan(planWeek({ availability: av, profile, today: new Date() }));
+  await regeneratePlan();
 }
 
 function timeInput(value, onChange) {
@@ -24,7 +24,7 @@ export function mount(root) {
   return liveScreen(root, async () => {
     const stored = await getAvailability();
     const av = { ...DEFAULT_AVAILABILITY, ...(stored ?? {}) };
-    const plan = await repo.get('coach', 'plan');
+    const plan = await getPlan();
     const set = (patch) => save({ ...av, ...patch });
     const groups = new Map();
     av.busy.forEach((b, i) => { const k = `${b.label}|${b.start}|${b.end}`; if (!groups.has(k)) groups.set(k, { ...b, idx: [] }); groups.get(k).idx.push(i); });

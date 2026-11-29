@@ -1,3 +1,4 @@
+import { goalLabel } from '../../data/goals.js';
 /** Profile — one screen of destinations (Apple Settings style). */
 import { h } from '../../components/dom.js';
 import { herculesMark } from '../../components/brand.js';
@@ -22,7 +23,7 @@ export function mount(root) {
       List(
         ListRow({ iconName: 'user', title: 'Personal Info', href: '#/profile-personal' }),
         p.mode === 'nutrition'
-          ? ListRow({ iconName: 'target', title: 'Goals', value: { muscle: 'Bulk', fat_loss: 'Cut', maintain: 'Maintain' }[p.goal] ?? 'Not set', href: '#/profile-style' })
+          ? ListRow({ iconName: 'target', title: 'Goals', value: goalLabel(p.goal), href: '#/profile-style' })
           : ListRow({ iconName: 'target', title: 'Goals & Style', value: STYLES.find((s) => s.id === p.style)?.label ?? 'Not set', href: '#/profile-style' }),
         p.mode !== 'nutrition' && ListRow({ iconName: 'gear', title: 'Equipment', value: p.gear ? `${p.gear.length} items` : 'Not set', href: '#/gear' }),
         ListRow({ iconName: 'apple', title: 'Nutrition Targets', value: targets && !targets.missing ? `${targets.kcal} kcal` : 'Not set', href: '#/nutrition-targets' })),

@@ -3,7 +3,7 @@
  * User data lives in IndexedDB and is never touched here.
  * Bump VERSION on every release so clients pick up new code.
  */
-const VERSION = 'v0.11.0';
+const VERSION = 'v0.12.0';
 const CACHE = `hercules-shell-${VERSION}`;
 const CORE = ['./', './index.html', './manifest.webmanifest', './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
 
@@ -22,6 +22,11 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // Food photos never change: cache-first, kept across releases.
+  if (url.pathname.includes('/assets/food/')) {
+    e.respondWith(caches.open('hercules-photos').then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })));
+    return;
+  }
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
