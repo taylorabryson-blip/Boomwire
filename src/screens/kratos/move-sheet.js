@@ -66,7 +66,7 @@ export function openMoveSheet({ session, plan, availability, nextWeek = false, w
   times = timeChooser(availability, () => day, length, session.start, () => start, (v) => { start = v; paintNote(); });
   paintDays(); paintNote();
 
-  const sheet = openSheet({ title: `Move ${session.focus}`, content: h('div', { class: 'stack' },
+  const sheet = openSheet({ title: `Move ${session.focus} · ${short}`, content: h('div', { class: 'stack' },
     change?.kind === 'moved' && h('div', { class: 'moved-from' },
       h('span', {}, `Moved ${inWeek(wk)} from ${DAY_NAMES[change.fromDay]} ${fmt12(toMin(change.fromStart))}`),
       h('button', { type: 'button', class: 'link', onClick: async () => {
@@ -94,7 +94,7 @@ export function openAddSheet({ day, plan, availability, wk = weekKey() }) {
   const len = Math.max(30, toMin(plan.sessions[0]?.end ?? '19:00') - toMin(plan.sessions[0]?.start ?? '18:00'));
   let start = suggestTimes(availability, day, len, plan.sessions[0]?.start)[0] ?? '18:00';
   const times = timeChooser(availability, () => day, len, plan.sessions[0]?.start, () => start, (v) => { start = v; });
-  const sheet = openSheet({ title: `Train ${DAY_NAMES[day]}?`, content: h('div', { class: 'stack' },
+  const sheet = openSheet({ title: `Train ${DAY_NAMES[day]}${weeksFromNow(wk) ? `, ${weekLabel(wk)}` : ''}?`, content: h('div', { class: 'stack' },
     h('p', { class: 't-subhead c-2', style: { margin: 0 } }, `Add an extra session ${inWeek(wk)}. Rest still matters, so I’ll keep the rest of that week as planned.`),
     focuses.length > 1 && SegmentedControl({ label: 'Workout', value: focus, options: focuses.map((f) => ({ value: f, label: f })), onChange: (v) => { focus = v; } }),
     times.el,

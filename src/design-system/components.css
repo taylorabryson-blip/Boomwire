@@ -668,3 +668,9 @@ button.glass-pill { pointer-events: auto; font: inherit; }
 .week-nav__edits { flex: none; display: inline-flex; gap: 6px; font-size: var(--fs-footnote); color: var(--c-accent, #0a84ff); white-space: nowrap; }
 .week-strip .week-day { padding: 6px 0; gap: 2px; }
 .week-nav__btn { height: 26px; }
+
+/* Swipeable weeks: one page per week, snapping (Calendar week strip). */
+.week-scroller { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.week-scroller::-webkit-scrollbar { display: none; }
+.week-page { scroll-snap-align: start; scroll-snap-stop: always; }
+.week-day--past { opacity: .45; }

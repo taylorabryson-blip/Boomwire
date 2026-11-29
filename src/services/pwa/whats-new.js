@@ -11,6 +11,10 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.2', items: [
+    'Swipe the week bar on Cratos to scroll through the next 12 weeks, like Calendar. Tap any session in any week to move it there, or a rest day to add one',
+    'Fixed: tapping a day that already passed used to quietly change next week instead. Now past days just tell you, and on Sundays Cratos opens on next week',
+  ] },
   { version: '0.12.1', items: [
     'Plan up to 12 weeks ahead: flip through weeks on Cratos, then move, skip or add sessions in any of them. Reminders and Add to Calendar follow every change',
     'Tell Cratos “skip legs in 3 weeks” or “move upper to Dec 18 at 7pm”',
