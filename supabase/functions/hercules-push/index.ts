@@ -53,7 +53,7 @@ function cleanSubscription(s: any) {
 
 function cleanReminders(list: any) {
   if (!Array.isArray(list)) return [];
-  return list.slice(0, 100).flatMap((r: any) => {
+  return list.slice(0, 250).flatMap((r: any) => {
     if (!r || typeof r.id !== "string" || !TIME.test(r.time) || !Array.isArray(r.days)) return [];
     const days = r.days.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6);
     if (!days.length) return [];
@@ -62,8 +62,8 @@ function cleanReminders(list: any) {
       title: String(r.title ?? "Hercules").slice(0, 80), body: String(r.body ?? "").slice(0, 160),
       url: typeof r.url === "string" && r.url.startsWith("#/") ? r.url.slice(0, 60) : "#/home",
       // K10: one-off reminders (dates) and weekly reminders skipped on given dates (except).
-      ...(Array.isArray(r.dates) ? { dates: r.dates.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 14) } : {}),
-      ...(Array.isArray(r.except) ? { except: r.except.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 14) } : {}),
+      ...(Array.isArray(r.dates) ? { dates: r.dates.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 60) } : {}),
+      ...(Array.isArray(r.except) ? { except: r.except.filter((x: unknown) => typeof x === "string" && DATE.test(x)).slice(0, 60) } : {}),
     }];
   });
 }

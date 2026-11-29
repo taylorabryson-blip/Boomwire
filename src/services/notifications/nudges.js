@@ -35,7 +35,7 @@ export async function refreshNudges(now = new Date()) {
     const rate = await recentHitRate(targets, today);
     let idea = null;
     try { const { suggestionsForToday } = await import('../nutrition/suggest.js'); const g = await suggestionsForToday(today); const it = g[0]?.items?.[0]; if (it) idea = `${it.food.name.split(',')[0].toLowerCase()} (${it.portionText})`; } catch { /* optional */ }
-    list = planNudges({ targets, eaten, now, ...rate, idea, name: profile.name?.split(' ')[0] ?? null });
+    list = planNudges({ targets, eaten, now, ...rate, idea, name: profile.displayName?.split(' ')[0] ?? null });
     if (list.length && rate.loggedDays >= 3 && rate.hitDays <= 3) import('./push.js').then((m) => m.offerPush('Let Cratos nudge you when you’re behind on calories')).catch(() => {});
   }
   // Only talk to the server when the plan changed.

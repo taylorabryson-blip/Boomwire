@@ -36,7 +36,7 @@ export async function buildContext(now = new Date()) {
   const metric = settings.units === 'metric';
   const kg = (v) => (metric ? `${Math.round(v * 10) / 10} kg` : `${Math.round(v * 2.20462)} lb`);
   L.push(`Now: ${now.toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })}. Units: ${metric ? 'metric' : 'US'}.`);
-  if (profile.name) L.push(`Name: ${profile.name}`);
+  if (profile.displayName) L.push(`Name: ${profile.displayName}`);
   L.push(`Profile: ${[age && `${age} years old`, profile.sex, profile.heightCm && `${Math.round(profile.heightCm)} cm`, w[0] && kg(w[0].weightKg), profile.experience && `${profile.experience} lifter`].filter(Boolean).join(', ') || 'not filled in'}`);
   if (isDeveloping(profile, now)) L.push('Still growing (under 19): never suggest cutting calories, dieting or fat-loss tricks; focus on eating enough, sleep and good technique.');
   if (w.length >= 2) {
@@ -97,8 +97,13 @@ async function viaServer(messages, context) {
 }
 
 /** Clean model text for a chat bubble: no markdown symbols. */
+const SECRET = [/\bsk-[A-Za-z0-9_-]{16,}/g, /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/g, /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+  /\b(?:service_role|SUPABASE_[A-Z_]+|VAPID[_ ]?PRIVATE[A-Z_]*|cron_secret)\b[^\n]*/gi, /\bAKIA[0-9A-Z]{16}\b/g, /\bgh[pousr]_[A-Za-z0-9]{30,}\b/g, /\bAIza[0-9A-Za-z_-]{30,}\b/g];
+/** Hide anything that looks like a key or token, whatever the model said. */
+export const redact = (t) => SECRET.reduce((s, re) => s.replace(re, '[hidden]'), String(t));
+
 export function tidy(text) {
-  return String(text).replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*[*•]\s+/gm, '- ').replace(/\n{3,}/g, '\n\n').trim();
+  return redact(text).replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*[*•]\s+/gm, '- ').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /** Only show sources the answer actually used (a title word appears in it). */
@@ -114,7 +119,7 @@ export function usedSources(sources, text) {
 export async function askBrain(history) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
   const messages = history.slice(-12).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.text).slice(0, 2000) }));
-  const context = await buildContext();
+  const context = (await buildContext()).replace(/[<>]/g, '');
   const prep = await prepare(messages, context);
   if (prep?.system) {
     const text = await direct(prep.system, messages);

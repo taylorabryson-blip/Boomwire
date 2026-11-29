@@ -70,10 +70,12 @@ export function buildReminders(prefs, plan, today = new Date()) {
   const dow = (today.getDay() + 6) % 7;
   const monday = new Date(today); monday.setDate(monday.getDate() - dow);
   const out = base.map((r) => ({ ...r }));
-  // This week (from today) and next week, each with its own edits.
-  for (let w = 0; w < 2; w++) {
-    const wkStart = new Date(monday); wkStart.setDate(wkStart.getDate() + 7 * w);
-    const wk = dkey(wkStart);
+  // Every week that has its own edits (this week from today, and any week ahead).
+  const thisWk = dkey(monday);
+  const weeks = [...new Set(ops.map((o) => o.wk ?? thisWk))].filter((k) => k >= thisWk).sort().slice(0, 26);
+  for (const wk of weeks) {
+    const wkStart = new Date(`${wk}T12:00:00`);
+    const w = Math.round((wkStart - new Date(`${thisWk}T12:00:00`)) / (7 * 86400000));
     const wkOps = ops.filter((o) => (o.wk ?? dkey(monday)) === wk);
     if (!wkOps.length) continue;
     const cur = weeklyReminders(prefs, w === 0 ? plan : applyOps(baseView, wkOps));

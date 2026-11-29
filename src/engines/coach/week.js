@@ -105,25 +105,68 @@ function timeOf(text) {
   return toHHMM(h * 60 + min);
 }
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const NUM = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+export const MAX_WEEKS_AHEAD = 12;
+
+/**
+ * Pull "next week", "in 3 weeks", "the week after next", "Dec 15" or "12/15" out
+ * of a message. Dates become their weekday name, so the rest of the parser works
+ * unchanged. Returns { text, weeks } (weeks null when none was said).
+ */
+export function extractWhen(text, now = new Date()) {
+  let t = text.toLowerCase();
+  let weeks = null;
+  const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const weeksTo = (d) => Math.round((mondayOf(d) - mondayOf(now)) / (7 * 86400000));
+  const dateWord = (d) => DAYS[(d.getDay() + 6) % 7];
+  const fixYear = (m, day) => { const d = new Date(now.getFullYear(), m, day); if (d < new Date(now.getFullYear(), now.getMonth(), now.getDate())) d.setFullYear(d.getFullYear() + 1); return d; };
+  const md = t.match(new RegExp(`\\b(${MONTHS.join('|')})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`));
+  const sl = t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if (md || sl) {
+    const d = md ? fixYear(MONTHS.indexOf(md[1]), Number(md[2])) : fixYear(Number(sl[1]) - 1, Number(sl[2]));
+    if (!Number.isNaN(d.getTime())) { weeks = weeksTo(d); t = t.replace((md ?? sl)[0], dateWord(d)); }
+  }
+  const inN = t.match(/\bin\s+(a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+weeks?\b|\b(a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+weeks?\s+from\s+(?:now|today)\b/);
+  if (inN) { weeks = NUM[inN[1] ?? inN[2]] ?? Number(inN[1] ?? inN[2]); t = t.replace(inN[0], ' '); }
+  else if (/\b(the\s+)?week after next\b/.test(t)) { weeks = 2; t = t.replace(/\b(the\s+)?week after next\b/, ' '); }
+  else if (/\bnext week\b/.test(t)) { weeks = 1; t = t.replace(/\bnext week\b/, ' '); }
+  else if (/\bthis week\b/.test(t)) { weeks = 0; t = t.replace(/\bthis week\b/, ' '); }
+  return { text: t.replace(/\s+/g, ' ').trim(), weeks };
+}
+
 export function parseScheduleCommand(text, plan, now = new Date()) {
   if (!plan?.sessions?.length) return null;
-  const t = text.toLowerCase();
+  const when = extractWhen(text, now);
+  if (when.weeks != null && (when.weeks < 0 || when.weeks > MAX_WEEKS_AHEAD)) {
+    if (!/\b(move|reschedule|switch|swap|skip|miss|can'?t|push|put|train)\b/.test(when.text)) return null;
+    return { kind: 'none', reply: when.weeks < 0 ? 'That date already passed. Pick one ahead.' : `I can plan up to ${MAX_WEEKS_AHEAD} weeks ahead. Pick a date before then.` };
+  }
+  const r = parseInner(when.text, plan, now, when.weeks);
+  if (r && (r.kind === 'move' || r.kind === 'skip')) r.weeksAhead = when.weeks ?? (r.nextWeek ? 1 : 0);
+  if (r && when.weeks != null) r.nextWeek = when.weeks === 1;
+  return r;
+}
+
+function parseInner(t, plan, now, explicitWeeks) {
+  const future = explicitWeeks != null && explicitWeeks > 0;
   const dow = (now.getDay() + 6) % 7;
   const focuses = [...new Set(plan.sessions.map((s) => s.focus.toLowerCase()))];
   // The session the message is about, and whether that occurrence is next week (its day already passed).
   let nextWeek = false;
-  const at = (day) => { nextWeek = day < dow; return plan.sessions.find((s) => s.day === day) ?? null; };
+  const at = (day) => { nextWeek = explicitWeeks == null && day < dow; return plan.sessions.find((s) => s.day === day) ?? null; };
   const sessionFrom = () => {
     const f = focuses.find((x) => t.includes(x));
     const dm = t.match(new RegExp(`\\b${DAY_RE}(?:'s|s)?\\s+(?:workout|session|lift|training|${focuses.join('|')})`));
     if (dm) return at(dayOf(dm[1], dow));
     if (f) { // nearest upcoming session with that focus (today counts)
+      if (future) return plan.sessions.find((x) => x.focus.toLowerCase() === f) ?? null;
       for (let k = 0; k < 7; k++) { const d = (dow + k) % 7; const s = plan.sessions.find((x) => x.day === d && x.focus.toLowerCase() === f); if (s) { nextWeek = dow + k > 6; return s; } }
     }
     if (/\b(it|today'?s|my workout|the workout|this session|today)\b/.test(t)) return at(dow);
     return null;
   };
-  const passed = (day) => !nextWeek && day < dow;
+  const passed = (day) => !future && !nextWeek && day < dow;
 
   // Can't make it / skip
   const cant = t.match(new RegExp(`\\b(?:can'?t|cannot|won'?t|not able to|unable to|skip|miss)\\b.*?\\b${DAY_RE}\\b`)) ?? (/\bskip\b/.test(t) ? [null, 'today'] : null);
@@ -131,7 +174,7 @@ export function parseScheduleCommand(text, plan, now = new Date()) {
     const d = dayOf(cant[1], dow);
     const s = focuses.some((f) => t.includes(f)) ? sessionFrom() : plan.sessions.find((x) => x.day === d);
     if (!s) return { kind: 'none', reply: `Nothing planned ${cant[1] === 'today' ? 'today' : cant[1] === 'tomorrow' ? 'tomorrow' : `on ${DAYS[d][0].toUpperCase() + DAYS[d].slice(1)}`}. You’re clear.` };
-    nextWeek = s.day < dow;
+    nextWeek = !future && explicitWeeks == null && s.day < dow;
     if (/\bskip\b/.test(t)) return { kind: 'skip', fromDay: s.day, session: s, nextWeek };
     // Find the next open day this week (not back-to-back with the same focus).
     for (let k = 1; k < 7; k++) {

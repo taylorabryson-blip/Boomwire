@@ -4,7 +4,7 @@
  * so any mounted screen can re-render.
  */
 import * as db from './db.js';
-import { validate, ValidationError, DEFAULT_SETTINGS, DEFAULT_PROFILE } from '../../data/models.js';
+import { sanitizeRecord, validate, ValidationError, DEFAULT_SETTINGS, DEFAULT_PROFILE } from '../../data/models.js';
 import { uuid } from '../../utils/id.js';
 
 const bus = new EventTarget();
@@ -21,6 +21,7 @@ const now = () => new Date().toISOString();
 const alive = (r) => r && !r.deletedAt;
 
 function assertValid(store, record) {
+  sanitizeRecord(store, record);
   const errors = validate(store, record);
   if (errors.length) throw new ValidationError(store, errors);
 }

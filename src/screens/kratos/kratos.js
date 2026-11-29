@@ -5,6 +5,7 @@ import { openQuickLog } from '../nutrition/quick-log-sheet.js';
  * Chat is a secondary tool ("Ask Cratos").
  */
 import { openMoveSheet, openAddSheet, confirmResetWeek } from './move-sheet.js';
+import { haptic } from '../../components/haptics.js';
 import { weekChanges } from '../../engines/coach/week.js';
 import { h } from '../../components/dom.js';
 import { icon } from '../../components/icons.js';
@@ -12,7 +13,9 @@ import { kratosAvatar } from '../../components/brand.js';
 import { NavHeader, Card, Button, EmptyState, IconButton, List, ListRow } from '../../components/primitives.js';
 import { toast, openSheet } from '../../components/overlays.js';
 import * as repo from '../../services/storage/repository.js';
-import { getPlan, getAvailability } from '../../services/coach.js';
+import { getPlan, getAvailability, weekView, weekKeyIn, weekLabel, WEEKS_AHEAD } from '../../services/coach.js';
+
+const weekLabelDates = (wk) => { const a = new Date(`${wk}T12:00:00`); const b = new Date(a); b.setDate(b.getDate() + 6); const m = (x) => x.toLocaleDateString('en-US', { month: 'short' }); return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} – ${b.getDate()}` : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}`; };
 import { startWorkout, activeWorkout } from '../../services/training.js';
 import { activeTargets } from '../../services/nutrition/log.js';
 import { downloadPlanICS } from '../../services/calendar/ics.js';
@@ -27,8 +30,11 @@ import { EXERCISE_BY_ID } from '../../data/exercises/exercises.js';
 import { todaysCheckin, openCheckin } from '../shared/checkin.js';
 import { liveScreen } from '../shared/live.js';
 
+// Which week the strip shows (0 = this week … WEEKS_AHEAD). Kept while the app is open.
+let weekOffset = 0;
+
 export function mount(root) {
-  return liveScreen(root, async () => {
+  return liveScreen(root, async (refresh) => {
     const today = localDateKey();
     const now = new Date();
     const dow = (now.getDay() + 6) % 7;
@@ -48,23 +54,38 @@ export function mount(root) {
     }
 
     const doneDays = new Set(completedWorkouts(workouts).map((w) => w.date));
-    // Week strip: tap a session to move it, tap a rest day to add one. Edits this week are marked.
-    const changes = plan.week?.ops?.length ? weekChanges({ sessions: plan.base?.sessions ?? [] }, plan) : new Map();
+    // Week strip: page through this week and the next WEEKS_AHEAD weeks. Tap a
+    // session to move it, tap a rest day to add one. Edited days are marked.
+    weekOffset = Math.max(0, Math.min(WEEKS_AHEAD, weekOffset));
+    const wk = weekKeyIn(weekOffset, now);
+    const isNow = weekOffset === 0;
+    const wView = isNow ? plan : weekView(plan, wk, av);
+    const changes = (isNow ? plan.week?.ops?.length : plan.week?.ops?.some((o) => o.wk === wk)) ? weekChanges({ sessions: plan.base?.sessions ?? plan.sessions }, wView) : new Map();
     const skippedDays = new Set([...changes.values()].filter((c) => c.kind === 'skipped').map((c) => c.fromDay));
+    const stripStart = isNow ? weekStart : wk;
     const stripDays = diet ? null : h('div', { class: 'week-strip' }, DAY_SHORT.map((d, i) => {
-      const s = plan.sessions.find((x) => x.day === i);
+      const s = wView.sessions.find((x) => x.day === i);
       const ch = s ? changes.get(s.uid) : null;
-      const date = addDays(weekStart, i);
-      const past = i < dow;
-      const cls = ['week-day', s && 'week-day--train', doneDays.has(date) && 'week-day--done', i === dow && 'week-day--today', ch && 'week-day--edited', !s && skippedDays.has(i) && 'week-day--skipped', past && 'week-day--past'].filter(Boolean).join(' ');
-      const label = s ? `${s.focus}, ${DAY_NAMES[i]}${ch ? ` (${ch.kind} this week)` : ''}. Move` : `${DAY_NAMES[i]}: rest. Add a session`;
-      const tap = s ? () => openMoveSheet({ session: s, plan, availability: av, nextWeek: past }) : past ? null : () => openAddSheet({ day: i, plan, availability: av });
+      const date = addDays(stripStart, i);
+      const past = isNow && i < dow;
+      const cls = ['week-day', s && 'week-day--train', doneDays.has(date) && 'week-day--done', isNow && i === dow && 'week-day--today', ch && 'week-day--edited', !s && skippedDays.has(i) && 'week-day--skipped', past && 'week-day--past'].filter(Boolean).join(' ');
+      const label = s ? `${s.focus}, ${DAY_NAMES[i]} ${Number(date.slice(8))}${ch ? ` (${ch.kind})` : ''}. Move` : `${DAY_NAMES[i]} ${Number(date.slice(8))}: rest. Add a session`;
+      const tap = s ? () => openMoveSheet({ session: s, plan, availability: av, ...(isNow ? { nextWeek: past } : { wk }) })
+        : past ? null : () => openAddSheet({ day: i, plan, availability: av, wk });
       return h(tap ? 'button' : 'div', { class: cls, ...(tap ? { type: 'button', 'aria-label': label, onClick: tap } : {}) },
-        h('span', { class: 'week-day__dow' }, d[0]), h('span', { class: 'week-day__dot' }),
+        h('span', { class: 'week-day__dow' }, `${d[0]} ${Number(date.slice(8))}`), h('span', { class: 'week-day__dot' }),
         h('span', { class: 'week-day__time' }, s ? fmt12(toMin(s.start)).replace(' ', '').replace(':00', '').toLowerCase() : skippedDays.has(i) ? 'skip' : 'rest'));
     }));
-    const strip = stripDays && h('div', { class: 'stack stack--tight' }, stripDays,
-      changes.size ? h('div', { class: 'week-edited' }, h('span', {}, `This week: ${changes.size} change${changes.size > 1 ? 's' : ''}`), h('button', { type: 'button', class: 'link', onClick: confirmResetWeek }, 'Reset Week')) : null);
+    const go = (n) => { weekOffset = Math.max(0, Math.min(WEEKS_AHEAD, weekOffset + n)); haptic(); refresh(); };
+    const weekNav = diet ? null : h('div', { class: 'week-nav' },
+      h('button', { type: 'button', class: 'week-nav__btn', 'aria-label': 'Previous week', disabled: weekOffset === 0, onClick: () => go(-1) }, icon('chevronLeft', 18)),
+      h('div', { class: 'week-nav__mid' },
+        h('button', { type: 'button', class: 'week-nav__label', 'aria-label': isNow ? 'This week' : `${weekLabel(wk, now)}. Back to this week`, onClick: () => { if (weekOffset) { weekOffset = 0; haptic(); refresh(); } } },
+          weekLabel(wk, now), !isNow && weekOffset <= 1 ? h('span', { class: 'c-2' }, ` · ${weekLabelDates(wk)}`) : null),
+        changes.size ? h('span', { class: 'week-nav__edits' }, `${changes.size} change${changes.size > 1 ? 's' : ''}`,
+          h('button', { type: 'button', class: 'link', 'aria-label': `Reset ${weekLabel(wk, now)}`, onClick: () => confirmResetWeek(wk) }, 'Reset')) : null),
+      h('button', { type: 'button', class: 'week-nav__btn', 'aria-label': 'Next week', disabled: weekOffset === WEEKS_AHEAD, onClick: () => go(1) }, icon('chevronRight', 18)));
+    const strip = stripDays && h('div', { class: 'stack stack--tight' }, weekNav, stripDays);
 
     const n = nextSession(plan, now);
     const s = n?.session;

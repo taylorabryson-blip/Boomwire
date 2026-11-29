@@ -329,6 +329,29 @@ function validatePlan(r) {
  * Validate a full record for a store.
  * @returns {string[]} error messages (empty = valid)
  */
+/**
+ * Clean every free-text field before it's stored: no HTML brackets, no control
+ * characters (newlines kept), no zero-width tricks, trimmed. Text is always shown
+ * as plain text anyway; this keeps stored data clean for exports, widgets,
+ * notifications and the AI.
+ */
+export function cleanText(v, { multiline = false } = {}) {
+  if (typeof v !== 'string') return v;
+  let s = v.normalize('NFC').replace(/[<>]/g, '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+  s = multiline ? s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '') : s.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s{2,}/g, ' ');
+  return s.trim();
+}
+export function sanitizeRecord(store, record) {
+  const schema = SCHEMAS[store];
+  if (!schema || !record || typeof record !== 'object') return record;
+  for (const [k, rule] of Object.entries(schema.fields ?? {})) {
+    if (rule.type === 'text' && typeof record[k] === 'string') record[k] = cleanText(record[k], { multiline: (rule.max ?? 0) > 200 });
+  }
+  // Names are names: letters (any language), numbers, spaces, ' - . only.
+  if (store === 'profile' && typeof record.displayName === 'string') record.displayName = record.displayName.replace(/[^\p{L}\p{M}\p{N} '’.-]/gu, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || null;
+  return record;
+}
+
 export function validate(store, record) {
   const schema = SCHEMAS[store];
   if (!schema) return [`Unknown store "${store}"`];

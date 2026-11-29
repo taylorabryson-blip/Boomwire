@@ -5,6 +5,8 @@
  */
 import { svg } from './dom.js';
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 export function BarChart({ bars, goal = null, height = 140, formatMax = String }) {
   const W = 320, top = 18, bottom = 22, plotH = height - top - bottom;
   const values = bars.map((b) => b.value ?? 0);
@@ -18,9 +20,9 @@ export function BarChart({ bars, goal = null, height = 140, formatMax = String }
     if (b.value != null && b.value > 0) {
       const bh = Math.max(3, (b.value / max) * plotH);
       out += `<rect class="chart__bar ${b.highlight ? 'chart__bar--today' : ''}" x="${cx - bw / 2}" y="${top + plotH - bh}" width="${bw}" height="${bh}" rx="5"/>`;
-      if (b.value === peak) out += `<text class="chart__value" x="${cx}" y="${top + plotH - bh - 6}" text-anchor="middle">${formatMax(b.value)}</text>`;
+      if (b.value === peak) out += `<text class="chart__value" x="${cx}" y="${top + plotH - bh - 6}" text-anchor="middle">${esc(formatMax(b.value))}</text>`;
     }
-    out += `<text class="chart__label ${b.highlight ? 'chart__label--today' : ''}" x="${cx}" y="${height - 5}" text-anchor="middle">${b.label}</text>`;
+    out += `<text class="chart__label ${b.highlight ? 'chart__label--today' : ''}" x="${cx}" y="${height - 5}" text-anchor="middle">${esc(b.label)}</text>`;
   });
   if (goal) out += `<line class="chart__goal" x1="0" x2="${W}" y1="${y(goal)}" y2="${y(goal)}"/>`;
   out += `<line x1="0" x2="${W}" y1="${top + plotH + 0.5}" y2="${top + plotH + 0.5}" stroke="var(--c-separator)"/>`;

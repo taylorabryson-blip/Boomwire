@@ -619,7 +619,7 @@ body.sheet-open .capsule.is-out { transform: translate(-50%, -30px) scale(.97); 
 button.glass-pill { pointer-events: auto; font: inherit; }
 .glass-pill b { color: #0a84ff; font-weight: var(--fw-semibold); }
 .extra-nutrients { margin-top: 4px; color: var(--c-text-2); }
-.stack--tight { gap: 8px; }
+.stack--tight { gap: 6px; }
 .field--row input[type=number], .field--row input[type=text] { width: 96px; text-align: right; background: var(--c-surface-3); border: 0; border-radius: 8px; padding: 6px 10px; color: var(--c-text-1); font: inherit; font-variant-numeric: tabular-nums; }
 
 /* K10 week edits */
@@ -654,3 +654,17 @@ button.glass-pill { pointer-events: auto; font: inherit; }
 .food-art--photo { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
 .food-art--photo .food-art__photo { opacity: 1; }
 .food-art--photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -10px 16px rgba(0,0,0,.18); pointer-events: none; }
+
+/* Week paging above the strip (Calendar-style) */
+.week-nav { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; }
+.week-nav__btn { width: 36px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--c-text-1); background: rgba(255,255,255,.06); }
+.week-nav__btn:disabled { opacity: .3; }
+.week-nav__label { font: inherit; font-size: var(--fs-subhead); font-weight: 600; color: var(--c-text-1); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-day__dow { white-space: nowrap; }
+.week-nav { grid-template-columns: 32px 1fr 32px; }
+.week-nav__btn { width: 32px; height: 28px; }
+.week-nav__mid { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
+.week-nav__label { flex: 0 1 auto; }
+.week-nav__edits { flex: none; display: inline-flex; gap: 6px; font-size: var(--fs-footnote); color: var(--c-accent, #0a84ff); white-space: nowrap; }
+.week-strip .week-day { padding: 6px 0; gap: 2px; }
+.week-nav__btn { height: 26px; }

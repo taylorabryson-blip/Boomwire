@@ -33,6 +33,21 @@ const view = (p) => ({ sessions: p.sessions, restDays: p.restDays, nutrition: p.
 /** Monday of the week containing d (local date key). Edits belong to one week. */
 export const weekKey = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return localDateKey(x); };
 export const nextWeekKey = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + 7); return weekKey(x); };
+/** How far ahead you can plan (weeks after this one). */
+export const WEEKS_AHEAD = 12;
+/** Week key n weeks after this one. */
+export const weekKeyIn = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + 7 * n); return weekKey(x); };
+/** Weeks between this week and wk (0 = this week). */
+export const weeksFromNow = (wk, d = new Date()) => Math.round((new Date(`${wk}T12:00:00`) - new Date(`${weekKey(d)}T12:00:00`)) / (7 * 86400000));
+/** "This Week", "Next Week", or "Dec 14 – 20". */
+export function weekLabel(wk, d = new Date()) {
+  const n = weeksFromNow(wk, d);
+  if (n === 0) return 'This Week';
+  if (n === 1) return 'Next Week';
+  const a = new Date(`${wk}T12:00:00`); const b = new Date(a); b.setDate(b.getDate() + 6);
+  const m = (x) => x.toLocaleDateString('en-US', { month: 'short' });
+  return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} – ${b.getDate()}` : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}`;
+}
 
 function compose(base, ops, av) {
   const wk = weekKey();
@@ -133,8 +148,7 @@ export function addSessionThisWeek({ day, start, focus, exercises, minutes, wk =
 }
 
 /** Throw away this week's edits (next week's stay). */
-export function resetWeek() {
-  const wk = weekKey();
+export function resetWeek(wk = weekKey()) {
   return edit(({ ops }) => ({ ops: ops.filter((o) => o.wk !== wk) }));
 }
 
@@ -162,17 +176,19 @@ export async function sendToKratos(text, { useBrain = true } = {}) {
   const cmd = parseScheduleCommand(text, plan, new Date());
   if (cmd) {
     let reply = cmd.reply;
-    const wk = cmd.nextWeek ? nextWeekKey() : weekKey();
+    const ahead = cmd.weeksAhead ?? (cmd.nextWeek ? 1 : 0);
+    const wk = weekKeyIn(ahead);
+    const which = ahead === 0 ? 'this week' : ahead === 1 ? 'next week' : `the week of ${weekLabel(wk)}`;
     if (cmd.kind === 'move') {
       await rescheduleSession(cmd.fromDay, cmd.to, cmd.always ? 'always' : 'week', wk);
-      const when = `${cmd.nextWeek ? 'next ' : ''}${DAY_NAMES[cmd.to.day]} at ${fmt12(toMin(cmd.to.start))}`;
+      const when = `${ahead === 1 ? 'next ' : ''}${DAY_NAMES[cmd.to.day]}${ahead > 1 ? ` (${weekLabel(wk)})` : ''} at ${fmt12(toMin(cmd.to.start))}`;
       reply = cmd.always ? `Done. ${cmd.session.focus} is on ${DAY_NAMES[cmd.to.day]}s at ${fmt12(toMin(cmd.to.start))} every week now.`
         : `Done. ${cmd.session.focus} moved to ${when}, just that week. Want it there every week? Say “every week”.`;
       if (cmd.to.day !== cmd.fromDay && plan.sessions.some((x) => x.day === cmd.to.day && x !== cmd.session)) reply += ' I swapped it with what was there.';
     } else if (cmd.kind === 'skip') {
       await skipSessionThisWeek(cmd.fromDay, wk);
-      reply = cmd.noRoom ? `No open day left this week to move ${cmd.session.focus} to, so I skipped it. Rest up and hit the next one hard.`
-        : `${cmd.session.focus} skipped this week. It’s back on the plan next week.`;
+      reply = cmd.noRoom ? `No open day left ${which} to move ${cmd.session.focus} to, so I skipped it. Rest up and hit the next one hard.`
+        : `${cmd.session.focus} skipped ${which}. It’s back on the plan the week after.`;
     }
     await addMessage('kratos', reply, { type: 'plan' }, 1);
     return { replies: [{ text: reply }] };

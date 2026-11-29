@@ -11,6 +11,11 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.1', items: [
+    'Plan up to 12 weeks ahead: flip through weeks on Cratos, then move, skip or add sessions in any of them. Reminders and Add to Calendar follow every change',
+    'Tell Cratos “skip legs in 3 weeks” or “move upper to Dec 18 at 7pm”',
+    'Security: names and text can’t carry code, links can’t run scripts, a strict content policy blocks injected code, the server tables are locked down, and Cratos never reveals its setup or anything that looks like a key',
+  ] },
   { version: '0.12.0', items: [
     'Scheduling fixed: move a workout and it stays moved. Pick this week, next week or every week, get suggested times that fit your day, Put It Back, Skip, or add a session on a rest day. Reminders follow exactly',
     'Tell Cratos “move upper to Saturday at 10” or “push legs to 7pm” and it’s done',

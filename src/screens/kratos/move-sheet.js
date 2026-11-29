@@ -9,7 +9,7 @@ import { haptic } from '../../components/haptics.js';
 import { DAY_SHORT, DAY_NAMES, fmt12, toMin, toHHMM } from '../../engines/coach/parser.js';
 import { conflicts } from '../../engines/coach/reschedule.js';
 import { suggestTimes, weekChanges } from '../../engines/coach/week.js';
-import { rescheduleSession, skipSessionThisWeek, restorePlan, addSessionThisWeek, resetWeek, weekKey, nextWeekKey } from '../../services/coach.js';
+import { rescheduleSession, skipSessionThisWeek, restorePlan, addSessionThisWeek, resetWeek, weekKey, nextWeekKey, weekView, weekLabel, weeksFromNow } from '../../services/coach.js';
 
 const done = (sheet, prev, title, subtitle) => {
   haptic('success'); sheet.close();
@@ -31,14 +31,20 @@ function timeChooser(av, getDay, length, usual, get, set) {
   return { el: wrap, redraw: draw };
 }
 
-export function openMoveSheet({ session, plan, availability, nextWeek = false }) {
+/** "this week" / "next week" / "the week of Dec 14 – 20" for sentences. */
+const inWeek = (wk) => { const l = weekLabel(wk); return weeksFromNow(wk) <= 1 ? l.toLowerCase() : `the week of ${l}`; };
+
+export function openMoveSheet({ session, plan, availability, nextWeek = false, wk: wkIn = null }) {
   let day = session.day, start = session.start, scope = 'week';
-  const wk = nextWeek ? nextWeekKey() : weekKey();
+  const wk = wkIn ?? (nextWeek ? nextWeekKey() : weekKey());
+  const thisWeek = wk === weekKey();
+  const view = weekView(plan, wk, availability);
   const dow = (new Date().getDay() + 6) % 7;
-  const gone = (i) => scope === 'week' && !nextWeek && i < dow; // can't move into a day that's passed
+  const gone = (i) => scope === 'week' && thisWeek && i < dow; // can't move into a day that's passed
   const length = toMin(session.end) - toMin(session.start);
-  const others = new Map(plan.sessions.filter((x) => x !== session).map((x) => [x.day, x]));
-  const change = plan.base ? weekChanges({ sessions: plan.base.sessions }, plan).get(session.uid) : null;
+  const others = new Map(view.sessions.filter((x) => x.uid !== session.uid).map((x) => [x.day, x]));
+  const change = plan.base ? weekChanges({ sessions: plan.base.sessions }, view).get(session.uid) : null;
+  const short = weekLabel(wk);
 
   const days = h('div', { class: 'day-picker' });
   const note = h('div', { class: 'move-note' });
@@ -62,46 +68,46 @@ export function openMoveSheet({ session, plan, availability, nextWeek = false })
 
   const sheet = openSheet({ title: `Move ${session.focus}`, content: h('div', { class: 'stack' },
     change?.kind === 'moved' && h('div', { class: 'moved-from' },
-      h('span', {}, `Moved this week from ${DAY_NAMES[change.fromDay]} ${fmt12(toMin(change.fromStart))}`),
+      h('span', {}, `Moved ${inWeek(wk)} from ${DAY_NAMES[change.fromDay]} ${fmt12(toMin(change.fromStart))}`),
       h('button', { type: 'button', class: 'link', onClick: async () => {
-        const prev = await rescheduleSession(session.day, { day: change.fromDay, start: change.fromStart }, 'week');
+        const prev = await rescheduleSession(session.day, { day: change.fromDay, start: change.fromStart }, 'week', wk);
         if (prev) done(sheet, prev, `${session.focus} is back`, `${DAY_NAMES[change.fromDay]} ${fmt12(toMin(change.fromStart))}`);
       } }, 'Put It Back')),
     days, times.el,
-    SegmentedControl({ label: 'Apply to', value: scope, options: [{ value: 'week', label: nextWeek ? 'Next Week' : 'This Week' }, { value: 'always', label: 'Every Week' }], onChange: (v) => { scope = v; if (gone(day)) day = session.day; paintDays(); paintNote(); } }),
+    SegmentedControl({ label: 'Apply to', value: scope, options: [{ value: 'week', label: weeksFromNow(wk) <= 1 ? short : 'That Week' }, { value: 'always', label: 'Every Week' }], onChange: (v) => { scope = v; if (gone(day)) day = session.day; paintDays(); paintNote(); } }),
     note,
     Button({ label: 'Move Session', variant: 'primary', block: true, onClick: async () => {
       const prev = await rescheduleSession(session.day, { day, start }, scope, wk);
-      if (prev) done(sheet, prev, `${session.focus} moved`, `${DAY_NAMES[day]} ${fmt12(toMin(start))}${scope === 'always' ? ' · every week' : nextWeek ? ' · next week' : ' · this week'}`);
+      if (prev) done(sheet, prev, `${session.focus} moved`, `${DAY_NAMES[day]} ${fmt12(toMin(start))} · ${scope === 'always' ? 'every week' : inWeek(wk)}`);
     } }),
-    Button({ label: `Skip ${session.focus} ${nextWeek ? 'Next' : 'This'} Week`, variant: 'danger', block: true, onClick: async () => {
+    Button({ label: weeksFromNow(wk) <= 1 ? `Skip ${session.focus} ${short}` : `Skip ${session.focus} That Week`, variant: 'danger', block: true, onClick: async () => {
       const prev = await skipSessionThisWeek(session.day, wk);
-      if (prev) done(sheet, prev, `${session.focus} skipped`, 'Back on the plan next week');
+      if (prev) done(sheet, prev, `${session.focus} skipped`, `Only ${inWeek(wk)}. Back on the plan after`);
     } })) });
   return sheet;
 }
 
 /** Tap a rest day: add a session there this week. */
-export function openAddSheet({ day, plan, availability }) {
+export function openAddSheet({ day, plan, availability, wk = weekKey() }) {
   const focuses = [...new Set((plan.base?.sessions ?? plan.sessions).map((s) => s.focus))];
   let focus = focuses[0] ?? 'Full Body';
   const len = Math.max(30, toMin(plan.sessions[0]?.end ?? '19:00') - toMin(plan.sessions[0]?.start ?? '18:00'));
   let start = suggestTimes(availability, day, len, plan.sessions[0]?.start)[0] ?? '18:00';
   const times = timeChooser(availability, () => day, len, plan.sessions[0]?.start, () => start, (v) => { start = v; });
   const sheet = openSheet({ title: `Train ${DAY_NAMES[day]}?`, content: h('div', { class: 'stack' },
-    h('p', { class: 't-subhead c-2', style: { margin: 0 } }, 'Add an extra session this week. Rest still matters, so I’ll keep the rest of your week as planned.'),
+    h('p', { class: 't-subhead c-2', style: { margin: 0 } }, `Add an extra session ${inWeek(wk)}. Rest still matters, so I’ll keep the rest of that week as planned.`),
     focuses.length > 1 && SegmentedControl({ label: 'Workout', value: focus, options: focuses.map((f) => ({ value: f, label: f })), onChange: (v) => { focus = v; } }),
     times.el,
     Button({ label: 'Add Session', variant: 'primary', block: true, onClick: async () => {
       const src = (plan.base?.sessions ?? plan.sessions).find((s) => s.focus === focus);
-      const prev = await addSessionThisWeek({ day, start, focus, exercises: src?.exercises ?? [], minutes: len });
-      if (prev) done(sheet, prev, `${focus} added`, `${DAY_NAMES[day]} ${fmt12(toMin(start))} · this week`);
+      const prev = await addSessionThisWeek({ day, start, focus, exercises: src?.exercises ?? [], minutes: len, wk });
+      if (prev) done(sheet, prev, `${focus} added`, `${DAY_NAMES[day]} ${fmt12(toMin(start))} · ${inWeek(wk)}`);
     } })) });
   return sheet;
 }
 
 /** Undo every change you made this week. */
-export async function confirmResetWeek() {
-  const prev = await resetWeek();
-  if (prev) { haptic('success'); toast('Week reset to your plan', { iconName: 'calendar', actionLabel: 'Undo', onAction: () => restorePlan(prev) }); }
+export async function confirmResetWeek(wk = weekKey()) {
+  const prev = await resetWeek(wk);
+  if (prev) { haptic('success'); toast(`${weekLabel(wk)} reset to your plan`, { iconName: 'calendar', actionLabel: 'Undo', onAction: () => restorePlan(prev) }); }
 }

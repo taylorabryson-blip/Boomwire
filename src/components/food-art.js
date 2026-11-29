@@ -3,7 +3,7 @@
  * services/food-photos.js) in a rounded glass tile. While a photo loads, or
  * offline, a small drawing on a tinted tile stands in.
  */
-import { h } from './dom.js';
+import { h, scrub } from './dom.js';
 import { knownPhoto, photoFor } from '../services/food-photos.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -90,6 +90,7 @@ export function FoodArt(food, { size = 52, art, photo = true } = {}) {
   svg.setAttribute('viewBox', '0 0 32 32');
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = body.replace(/="a"/g, `="${hue}"`).replace(/="b"/g, `="${shade(hue, 0.55)}"`).replace(/="c"/g, `="${shade(hue, -0.45)}"`);
+  scrub(svg);
   const tile = h('span', { class: 'food-art', style: { '--art': hue, width: `${size}px`, height: `${size}px` } }, svg);
   if (photo === false || !food) return tile;
   const show = (url) => {
