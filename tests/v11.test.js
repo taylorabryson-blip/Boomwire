@@ -23,8 +23,10 @@ test('drinks: unique keys, real categories, sensible container sizes', () => {
 test('drinks: label values pass validation; USDA ids exist', () => {
   for (const d of DRINKS) {
     if (d.src === 'usda') { assert.ok(usda.has(d.usda), `${d.key} usda ${d.usda}`); continue; }
-    assert.deepEqual(validateNutrients(d.n), [], d.key);
-    for (const k of Object.keys(d.n)) assert.ok(NUTRIENT_KEYS.includes(k), `${d.key}: ${k}`);
+    for (const n of d.variants ? d.variants.map((v) => v.n) : [d.n]) {
+      assert.deepEqual(validateNutrients(n), [], d.key);
+      for (const k of Object.keys(n)) assert.ok(NUTRIENT_KEYS.includes(k), `${d.key}: ${k}`);
+    }
   }
 });
 

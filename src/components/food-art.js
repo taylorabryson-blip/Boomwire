@@ -69,6 +69,18 @@ const RULES = [
   [/carrot|hummus/, 'carrot'], [/broccoli|salad|spinach|lettuce|kale|vegetable|green/, 'broccoli'], [/potato/, 'potato'],
 ];
 
+// Flavor color dot (so flavors of the same product look different at a glance).
+const FLAVOR_COLORS = [
+  [/ocean blue|cool blue|blue raspberry|blue|arctic|glacier freeze|ice pop/, '#2f80ff'], [/black cherry|cherry/, '#b0172f'],
+  [/strawberry|fruit punch|punch|red|watermelon/, '#ff375f'], [/peach|orange|mango|tango|sunset/, '#ff9f0a'],
+  [/grape|berry|meta moon/, '#8e44ff'], [/lemon[- ]?lime|lime|kiwi|cucumber|green|apple/, '#30d158'],
+  [/original|lemon|light/, '#ffd60a'], [/guava|tropical|paradise/, '#ff6ab4'],
+];
+export function flavorColor(flavor) {
+  const f = String(flavor ?? '').toLowerCase();
+  return f ? FLAVOR_COLORS.find(([re]) => re.test(f))?.[1] ?? '#8e8e93' : null;
+}
+
 export function artFor(food) {
   const s = `${food?.name ?? ''} ${food?.usdaName ?? ''}`.toLowerCase();
   for (const [re, k] of RULES) if (re.test(s)) return k;
@@ -92,6 +104,8 @@ export function FoodArt(food, { size = 52, art, photo = true } = {}) {
   svg.innerHTML = body.replace(/="a"/g, `="${hue}"`).replace(/="b"/g, `="${shade(hue, 0.55)}"`).replace(/="c"/g, `="${shade(hue, -0.45)}"`);
   scrub(svg);
   const tile = h('span', { class: 'food-art', style: { '--art': hue, width: `${size}px`, height: `${size}px` } }, svg);
+  const fc = flavorColor(food?.flavor);
+  if (fc) tile.append(h('span', { class: 'food-art__flavor', style: { background: fc }, 'aria-hidden': 'true' }));
   if (photo === false || !food) return tile;
   const show = (url) => {
     if (!url) return;

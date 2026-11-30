@@ -101,17 +101,40 @@ export async function searchUSDA(query, limit = 40) {
   return [...pinned, ...results.map(([, i]) => i)].slice(0, limit).map((i) => fromUSDARow(db.foods[i]));
 }
 
-/** Open Food Facts search (branded products). Needs internet; CORS-enabled public API. */
+/**
+ * Open Food Facts search (branded products, flavors and sizes). Uses the fast
+ * search service first; the older search endpoint is the backup (it often
+ * returns 503 under load, which is what hid brand results before).
+ */
+const offCache = new Map();
 export async function searchOFF(query, { signal } = {}) {
-  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=25&fields=code,product_name,brands,nutriments,serving_size,serving_quantity`;
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error('Brand search is unavailable right now.');
-  const data = await res.json();
-  return (data.products ?? []).map(fromOFF).filter(Boolean);
+  const q = query.trim().toLowerCase();
+  if (offCache.has(q)) return offCache.get(q);
+  const withTimeout = async (url, ms) => {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+    signal?.addEventListener('abort', () => c.abort(), { once: true });
+    try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); }
+  };
+  const fields = 'code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,quantity,image_front_small_url';
+  let list = null;
+  const a = await withTimeout(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&page_size=40&langs=en&fields=${fields}`, 7000);
+  if (a?.hits) list = a.hits;
+  if (!list?.length) {
+    const b = await withTimeout(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=30&fields=${fields}`, 9000);
+    if (b?.products) list = b.products;
+  }
+  if (list == null) throw new Error('Brand search is unavailable right now.');
+  const seen = new Set();
+  const out = list.map(fromOFF).filter(Boolean).filter((f) => { const k = `${f.brand}|${f.name}`.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  offCache.set(q, out);
+  return out;
 }
 
 export async function lookupBarcode(code) {
-  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,brands,nutriments,serving_size,serving_quantity`);
+  // Your own foods first (things you added from a label), then Open Food Facts.
+  const mine = (await repo.list('foods')).find((f) => f.sourceId === code || f.sourceId === code.replace(/^0+/, '') || `0${f.sourceId}` === code);
+  if (mine) return mine;
+  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,quantity,image_front_small_url`);
   if (!res.ok) return null;
   const d = await res.json();
   return d.status === 1 ? fromOFF(d.product) : null;
@@ -120,13 +143,23 @@ export async function lookupBarcode(code) {
 export function fromOFF(p) {
   const n = p.nutriments ?? {};
   const kcal = n['energy-kcal_100g'] ?? (n.energy_100g != null ? n.energy_100g / 4.184 : null);
-  if (kcal == null || !p.product_name) return null;
+  const name = (p.product_name_en || p.product_name || '').trim();
+  if (kcal == null || !name) return null;
   const num = (v) => (v == null || v === '' ? null : Math.max(0, Number(v)));
   const portions = [];
   const sq = Number(p.serving_quantity);
-  if (sq > 0) portions.push([`1 serving (${p.serving_size ?? `${sq} g`})`.slice(0, 48), sq]);
+  if (sq > 0) portions.push([`1 serving (${Math.round(sq * 10) / 10} g)`, sq]);
+  // Whole bottle / can / bag from the package size ("473 ml", "16 fl oz", "1 oz").
+  const qm = String(p.quantity ?? '').toLowerCase().match(/([\d.]+)\s*(ml|cl|l|fl\.?\s*oz|oz|g|kg)\b/);
+  let pkg = null, isDrink = false;
+  if (qm) {
+    const v = Number(qm[1]); const u = qm[2].replace(/\s|\./g, '');
+    const g = { ml: v, cl: v * 10, l: v * 1000, floz: v * 29.57, oz: v * 28.35, g: v, kg: v * 1000 }[u];
+    isDrink = /ml|cl|^l$|floz/.test(u);
+    if (g > 0 && g <= 5000 && !(sq > 0 && Math.abs(g - sq) <= 2)) { pkg = Math.round(g); portions.push([`1 ${isDrink ? 'bottle' : 'package'} (${String(p.quantity).split('(')[0].trim()})`.slice(0, 48), pkg]); }
+  }
   return {
-    name: p.product_name.trim(), brand: (p.brands ?? '').split(',')[0].trim() || null, source: 'off', sourceId: String(p.code ?? ''),
+    name, brand: (Array.isArray(p.brands) ? p.brands[0] : (p.brands ?? '').split(',')[0])?.replace(/^xx:/, '').replace(/-/g, ' ').trim().replace(/^[a-z ']+$/, (w) => w.replace(/(^|\s)\w/g, (c) => c.toUpperCase())) || null, source: 'off', sourceId: String(p.code ?? ''),
     verification: 'community', basisLabel: '100 g', basisGrams: 100,
     nutrients: {
       kcal: Math.round(kcal), protein: num(n.proteins_100g) ?? 0, carbs: num(n.carbohydrates_100g) ?? 0, fat: num(n.fat_100g) ?? 0,
@@ -134,6 +167,8 @@ export function fromOFF(p) {
       satfat: num(n['saturated-fat_100g']),
     },
     portions,
+    ...(isDrink && pkg ? { drinkMl: pkg } : {}),
+    ...(/^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_small_url ?? '') ? { photo: p.image_front_small_url } : {}),
   };
 }
 

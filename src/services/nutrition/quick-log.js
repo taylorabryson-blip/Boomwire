@@ -34,15 +34,56 @@ function historyMatch(item, recents, custom) {
   return best && best.s >= 1 ? best.f : null;
 }
 
-/** Resolve text → [{ item, food, alternatives, portion: {grams,label,estimated} }]. */
+/** Built-in foods people name directly (drinks + flavors, snacks, fast food, combos, PB&J). */
+let builtins = null;
+async function builtinFoods() {
+  if (builtins) return builtins;
+  const [{ allDrinkFoods }, { suggestionCatalog }] = await Promise.all([import('./drinks.js'), import('./suggest.js')]);
+  const [drinks, sugg] = await Promise.all([allDrinkFoods(), suggestionCatalog()]);
+  builtins = [...drinks.map((f) => ({ f, portion: null })), ...sugg.map((x) => ({ f: x.food, portion: x.grams ? { grams: x.grams, label: x.label } : null }))];
+  return builtins;
+}
+function builtinMatch(item, list) {
+  const want = words(item.food);
+  if (!want.length) return null;
+  let best = null;
+  for (const x of list) {
+    const have = new Set(words(`${x.f.name} ${x.f.brand ?? ''} ${x.f.flavor ?? ''}`));
+    const hit = want.filter((w) => have.has(w)).length;
+    if (hit < want.length) continue; // every word you said must be in the name
+    const s = hit - have.size * 0.05 - (x.f.flavors ? 0.5 : 0); // tighter names win
+    if (!best || s > best.s) best = { ...x, s };
+  }
+  return best;
+}
+/** Does the USDA hit actually contain every word they said? */
+const usdaCovers = (item, f) => { if (!f) return false; const have = new Set(words(`${f.name}`)); return words(item.food).every((w) => have.has(w)); };
+
+/**
+ * Resolve text → [{ item, food, alternatives, portion: {grams,label,estimated} }].
+ * Order per item: your history & foods → built-in foods (drinks by flavor,
+ * snacks, fast food) → USDA → every brand (Open Food Facts) when USDA doesn't
+ * really match ("doritos", "calypso", "chick-fil-a sandwich").
+ * When online, a free AI first cleans up messy speech into separate items.
+ */
 export async function resolveMeal(text) {
-  const items = parseMeal(text);
+  let items = null;
+  try { const { parseFoodsAI } = await import('../brain.js'); items = await parseFoodsAI(text); } catch { items = null; }
+  if (!items?.length) items = parseMeal(text);
   if (!items.length) return [];
-  const [recents, custom] = await Promise.all([recentFoods(80), repo.list('foods')]);
+  const [recents, custom, built] = await Promise.all([recentFoods(80), repo.list('foods'), builtinFoods().catch(() => [])]);
   return Promise.all(items.map(async (item) => {
     const hist = historyMatch(item, recents, custom.filter((f) => !f.deletedAt));
+    const bi = hist ? null : builtinMatch(item, built);
     const usda = await searchUSDA(item.food, 6);
-    const food = hist ?? usda[0] ?? null;
+    let food = hist ?? bi?.f ?? null;
+    let brandAlts = [];
+    if (!food && !usdaCovers(item, usda[0]) && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      const { searchOFF } = await import('./food-db.js');
+      brandAlts = (await searchOFF(`${item.brand ? `${item.brand} ` : ''}${item.food}`).catch(() => [])).slice(0, 4);
+      food = brandAlts[0] ?? null;
+    }
+    food = food ?? usda[0] ?? null;
     if (!food) return { item, food: null, alternatives: [], portion: null };
     const portions = await usdaPortions(food);
     let portion;
@@ -50,10 +91,16 @@ export async function resolveMeal(text) {
       portion = { grams: (hist.lastPortion.grams ?? 100) * item.qty * (hist.lastPortion.quantity ?? 1), label: `your usual · ${hist.lastPortion.label}`, estimated: false };
     } else if (food.basisGrams == null) {
       portion = { grams: null, label: `${item.qty} × ${food.basisLabel}`, servings: item.qty, estimated: false };
+    } else if (bi?.portion && !item.unit && !item.size) {
+      portion = { grams: bi.portion.grams * item.qty, label: `${item.qty > 1 ? `${item.qty} × ` : ''}${bi.portion.label}`, estimated: false };
+    } else if (food.source === 'off' && (!item.unit || ['bag', 'bottle', 'can'].includes(item.unit)) && food.portions?.length) {
+      const [l, g] = food.portions.find(([x]) => /bottle|package|can/.test(x)) ?? food.portions[0];
+      portion = { grams: g * item.qty, label: `${item.qty > 1 ? `${item.qty} × ` : ''}${l}`, estimated: false };
     } else {
-      portion = matchPortion(item, portions, { liquid: /milk|juice|water|coffee|tea|soda|shake|smoothie|beer|wine/.test(item.food) });
+      portion = matchPortion(item, portions, { liquid: /milk|juice|water|coffee|tea|soda|shake|smoothie|beer|wine|lemonade|drink/.test(item.food) });
     }
-    return { item, food: { ...food, portions }, alternatives: usda.filter((f) => f.sourceId !== food.sourceId).slice(0, 4), portion };
+    const alternatives = [...brandAlts, ...usda].filter((f) => f !== food && f.sourceId !== food.sourceId).slice(0, 4);
+    return { item, food: { ...food, portions: food.portions?.length ? food.portions : portions }, alternatives, portion };
   }));
 }
 

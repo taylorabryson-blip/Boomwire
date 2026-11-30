@@ -57,3 +57,29 @@ test('reminders and calendar follow changes many weeks out', () => {
   assert.match(ics, /EXDATE:20270106T180000/);
   assert.match(ics, /DTSTART:20270220T100000/);
 });
+
+// v0.12.3: barcodes from QR codes, sandwich builder, drink flavors.
+import { gtinFrom } from '../src/screens/nutrition/scanner.js';
+import { sandwichName, SANDWICH_PARTS } from '../src/data/foods/sandwich.js';
+import { sumParts } from '../src/screens/nutrition/sandwich-sheet.js';
+import { DRINKS } from '../src/data/foods/drinks.js';
+
+test('barcode/QR → product number', () => {
+  assert.equal(gtinFrom('028400090858'), '028400090858');
+  assert.equal(gtinFrom('https://id.gs1.org/01/00028400090858/10/ABC'), '0028400090858');
+  assert.equal(gtinFrom('https://example.com/menu'), null);
+});
+
+test('sandwich names and totals', () => {
+  const P = (group, key, count) => ({ ...SANDWICH_PARTS[group].items.find((i) => i.key === key), group, count });
+  assert.equal(sandwichName([P('bread', 'sourdough', 1), P('protein', 'turkey', 3), P('cheese', 'swiss', 1)]), 'Turkey & Swiss on Sourdough');
+  assert.equal(sandwichName([P('bread', 'white', 1), P('protein', 'pb', 2), P('spreads', 'jelly', 1)]), 'PB&J on White bread');
+  const rows = new Map([[174924, { nutrients: { kcal: 266, protein: 7.6, carbs: 49, fat: 3.3 } }]]);
+  assert.equal(sumParts([P('bread', 'white', 1)], rows).kcal, Math.round(266 * 58 / 100 * 10) / 10);
+});
+
+test('Calypso flavors each have their own label numbers', () => {
+  const c = DRINKS.find((d) => d.key === 'calypso');
+  assert.ok(c.variants.length >= 6);
+  assert.notEqual(c.variants.find((v) => v.flavor === 'Strawberry').n.kcal, c.variants.find((v) => v.flavor === 'Ocean Blue').n.kcal);
+});

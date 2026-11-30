@@ -27,7 +27,7 @@ export async function mount(root, { params }) {
       const per100 = basis === '100g';
       try {
         const food = await repo.create('foods', {
-          name, brand: f.brand.value.trim() || null, source: 'custom', sourceId: null, verification: 'user', saved: true,
+          name, brand: f.brand.value.trim() || null, source: 'custom', sourceId: params.get('barcode')?.replace(/\D/g, '').slice(0, 14) || null, verification: 'user', saved: true,
           basisLabel: per100 ? '100 g' : (f.servingLabel.value.trim() || '1 serving'), basisGrams: per100 ? 100 : (sg > 0 ? sg : null),
           nutrients, portions: !per100 && sg > 0 ? [[f.servingLabel.value.trim() || '1 serving', sg]] : [],
         });

@@ -21,10 +21,23 @@ export async function drinkCatalog() {
       n = Object.fromEntries(Object.entries(f.nutrients).map(([k, v]) => [k, v == null ? null : Math.round((v * g) / 100 * 10) / 10]));
       n = { ...n, ...(d.add ?? {}) };
     }
-    return [{ key: d.key, cat: d.cat, name: d.name, brand: d.brand, source: d.src === 'usda' ? 'usda' : 'label', sourceId: `drink:${d.key}`,
-      verification: d.src === 'usda' ? 'verified' : 'label', basisLabel: d.container, basisGrams: null, drinkMl: d.ml, nutrients: full(n), portions: [] }];
+    const make = (name, sourceId, nn, flavor = null) => ({ key: d.key, cat: d.cat, name, brand: d.brand, source: d.src === 'usda' ? 'usda' : 'label', sourceId,
+      verification: d.src === 'usda' ? 'verified' : 'label', basisLabel: d.container, basisGrams: null, drinkMl: d.ml, nutrients: full(nn), portions: [], ...(flavor ? { flavor, line: d.name } : {}) });
+    const slug = (f) => f.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    // Lines with flavors: the line is one row; each flavor is its own food (exact name in your log).
+    const flavorFoods = d.variants
+      ? d.variants.map((v) => make(`${d.name.replace(/ Lemonade$/, '')} ${v.flavor}${/Lemonade$/.test(d.name) ? ' Lemonade' : ''}`, `drink:${d.key}:${slug(v.flavor)}`, v.n, v.flavor))
+      : (d.flavors ?? []).map((f) => make(`${d.name} ${f}`, `drink:${d.key}:${slug(f)}`, n, f));
+    const line = make(d.name, `drink:${d.key}`, n ?? d.variants?.[0]?.n);
+    if (flavorFoods.length) line.flavors = flavorFoods;
+    return [line];
   });
   return cache;
+}
+
+/** Every flavor as its own food (for search and spoken logging). */
+export async function allDrinkFoods() {
+  return (await drinkCatalog()).flatMap((d) => d.flavors ?? [d]);
 }
 
 /** Your own drinks (custom foods with a container size). */

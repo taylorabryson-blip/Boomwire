@@ -10,7 +10,7 @@ const UNITS = {
   oz: ['oz', 'ounce', 'ounces'], floz: ['fl oz', 'fluid ounce', 'fluid ounces'], g: ['g', 'gram', 'grams', 'gr'], kg: ['kg', 'kilo', 'kilos'],
   lb: ['lb', 'lbs', 'pound', 'pounds'], ml: ['ml', 'milliliter', 'milliliters'], slice: ['slice', 'slices'], piece: ['piece', 'pieces', 'pc', 'pcs'],
   scoop: ['scoop', 'scoops'], serving: ['serving', 'servings'], can: ['can', 'cans'], bowl: ['bowl', 'bowls'], glass: ['glass', 'glasses'],
-  breast: ['breast', 'breasts'], fillet: ['fillet', 'fillets'], stick: ['stick', 'sticks'], handful: ['handful', 'handfuls'],
+  breast: ['breast', 'breasts'], fillet: ['fillet', 'fillets'], stick: ['stick', 'sticks'], handful: ['handful', 'handfuls'], bag: ['bag', 'bags', 'pack', 'packs', 'packet', 'packets'], bottle: ['bottle', 'bottles'],
 };
 const SIZES = ['small', 'medium', 'large', 'extra large', 'jumbo'];
 const UNIT_LOOKUP = Object.entries(UNITS).flatMap(([k, ws]) => ws.map((w) => [w, k])).sort((a, b) => b[0].length - a[0].length);
@@ -75,7 +75,7 @@ export function parseMeal(text) {
 const MASS = { g: 1, kg: 1000, oz: 28.3495, lb: 453.592 };
 const VOLUME_ML = { ml: 1, floz: 29.5735 };
 const WORDS = { cup: ['cup'], tbsp: ['tbsp', 'tablespoon'], tsp: ['tsp', 'teaspoon'], slice: ['slice'], piece: ['piece', 'item', 'each', 'unit'], scoop: ['scoop'],
-  can: ['can'], breast: ['breast', 'half breast'], fillet: ['fillet'], stick: ['stick'], serving: ['serving', 'nlea'], bowl: ['cup'], glass: ['cup'] };
+  can: ['can'], breast: ['breast', 'half breast'], fillet: ['fillet'], stick: ['stick'], serving: ['serving', 'nlea'], bowl: ['cup'], glass: ['cup'], bag: ['package', 'bag', 'serving'], bottle: ['bottle', 'can', 'serving'] };
 
 /**
  * N11 — portion matching. Returns { grams, label, estimated }.
@@ -100,4 +100,4 @@ export function matchPortion(item, portions = [], { liquid = false } = {}) {
   return { grams: q * 100, label: `${fmt(q * 100)} g`, estimated: true };
 }
 function leadingNumber(label) { const m = String(label).match(/^\s*(\d+(?:\.\d+)?)(?:\/(\d+))?/); if (!m) return 1; return m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1]) || 1; }
-const UNIT_LABEL = { cup: 'cup', tbsp: 'tbsp', tsp: 'tsp', slice: 'slice', piece: 'piece', scoop: 'scoop', can: 'can', breast: 'breast', fillet: 'fillet', stick: 'stick', serving: 'serving', bowl: 'bowl', glass: 'glass' };
+const UNIT_LABEL = { cup: 'cup', tbsp: 'tbsp', tsp: 'tsp', slice: 'slice', piece: 'piece', scoop: 'scoop', can: 'can', breast: 'breast', fillet: 'fillet', stick: 'stick', serving: 'serving', bowl: 'bowl', glass: 'glass', bag: 'bag', bottle: 'bottle' };

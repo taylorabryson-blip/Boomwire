@@ -5,6 +5,8 @@
  * Anything not listed is looked up on demand (services/food-photos.js).
  */
 export const DRINK_PHOTOS = {
+ "calypso": "assets/food/d-calypso.webp",
+ "calypso_light": "assets/food/d-calypso.webp",
  "liquid_iv": "assets/food/d-liquid_iv.webp",
  "lmnt": "assets/food/d-lmnt.webp",
  "pedialyte": "assets/food/d-pedialyte.webp",
@@ -37,6 +39,7 @@ export const DRINK_PHOTOS = {
 };
 
 export const FOOD_PHOTOS = {
+ "sandwich": "assets/food/f-sandwich.webp",
  "snickers": "assets/food/f-snickers.webp",
  "reeses": "assets/food/f-reeses.webp",
  "pop_tart": "assets/food/f-pop_tart.webp",

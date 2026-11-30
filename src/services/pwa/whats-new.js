@@ -11,6 +11,13 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.3', items: [
+    'Barcode scanning works on iPhone now: the camera opens right away and reads barcodes and QR codes by itself. Not in the database? Add it once from the label and it scans instantly after',
+    'Brand search is back and faster (it was timing out): chips, drinks, snacks, every flavor and size',
+    'Drinks by flavor: Calypso (each flavor with its own label), Gatorade, Powerade, Prime and Celsius. Search any drink or flavor, plus every brand right under it',
+    'Build a Sandwich: pick bread, meats, cheese, veggies and spreads, see calories live, save it for one tap',
+    'Saying or typing what you ate understands way more: brands, flavors, fast food and messy sentences',
+  ] },
   { version: '0.12.2', items: [
     'Swipe the week bar on Cratos to scroll through the next 12 weeks, like Calendar. Tap any session in any week to move it there, or a rest day to add one',
     'Fixed: tapping a day that already passed used to quietly change next week instead. Now past days just tell you, and on Sundays Cratos opens on next week',

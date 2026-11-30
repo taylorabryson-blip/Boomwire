@@ -16,6 +16,7 @@ import { parseDateKey } from '../../utils/dates.js';
 import { totals } from '../../engines/nutrition/nutrition.js';
 import { MEAL_LABELS } from './nutrition.js';
 import { openFoodSheet, SourceBadge } from './food-sheet.js';
+import { openScanner } from './scanner.js';
 
 let tab = 'foryou';
 
@@ -66,6 +67,10 @@ export async function mount(root, { params }) {
       };
       const oneTap = (title, subtitle, onAdd, food) => ListRow({ iconNode: food ? FoodArt(food) : null, title, subtitle, chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)), onClick: onAdd });
       const blocks = [];
+      // Make it yourself: drinks by the bottle, and a sandwich you build.
+      blocks.push(h('div', { class: 'row', style: { gap: '8px' } },
+        Button({ label: 'Drinks', iconName: 'drop', size: 'small', onClick: async () => (await import('./drinks-sheet.js')).openDrinks({ date, meal }) }),
+        Button({ label: 'Build a Sandwich', iconName: 'plus', size: 'small', onClick: async () => (await import('./sandwich-sheet.js')).openSandwichBuilder({ date, meal, onDone: done }) })));
       if (prev) {
         const t = totals(prev.entries);
         const when = parseDateKey(prev.date).toLocaleDateString(undefined, { weekday: 'long' });
@@ -109,34 +114,28 @@ export async function mount(root, { params }) {
     }
   }
 
-  function barcodeSheet() {
-    const input = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'e.g. 012345678905', style: { fontSize: '20px' } });
+  // Barcode: camera opens straight away (iPhone included); typing is the backup.
+  const lookupAndOpen = async (code, onMiss) => {
+    toast('Looking up…', { iconName: 'barcode' });
+    const f = await lookupBarcode(code).catch(() => null);
+    if (f) { openFoodSheet(f, { date, meal, onDone: done }); return; }
+    onMiss?.(code);
+  };
+  const notFound = (code) => {
+    const sheet = openSheet({ title: 'Not in the database yet', content: h('div', { class: 'stack' },
+      h('p', { class: 't-body c-2', style: { margin: 0 } }, `Barcode ${code} isn’t in Open Food Facts. Add it once from the label and it’ll scan instantly from now on.`),
+      Button({ label: 'Add From the Label', variant: 'primary', block: true, onClick: () => { sheet.close(); navigate(`#/custom-food?meal=${meal}${date ? `&date=${date}` : ''}&barcode=${code}`); } }),
+      Button({ label: 'Search by Name', block: true, onClick: () => { sheet.close(); search.querySelector('input')?.focus(); } })) });
+  };
+  function typeBarcode() {
+    const input = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'e.g. 012345678905', style: { fontSize: '20px' }, 'aria-label': 'Barcode number' });
     const msg = h('div', { class: 'field-error' });
-    const video = h('video', { playsinline: true, muted: true, style: { width: '100%', borderRadius: '14px', display: 'none', background: '#000' } });
-    let stream = null, scanning = false;
-    const lookup = async (code) => {
-      msg.textContent = 'Looking up…';
-      const f = await lookupBarcode(code).catch(() => null);
-      if (!f) { msg.textContent = 'Not found. Try searching by name or create the food.'; return; }
-      stop(); sheet.close(); openFoodSheet(f, { date, meal, onDone: done });
-    };
-    const stop = () => { scanning = false; stream?.getTracks().forEach((t) => t.stop()); };
-    const canScan = 'BarcodeDetector' in window;
-    const sheet = openSheet({ title: 'Barcode', onClose: stop, content: h('div', { class: 'stack' },
-      video,
-      canScan && Button({ label: 'Scan with Camera', iconName: 'barcode', block: true, onClick: async () => {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          video.srcObject = stream; video.style.display = 'block'; await video.play(); scanning = true;
-          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-          const tick = async () => { if (!scanning) return; const codes = await det.detect(video).catch(() => []); if (codes[0]) { haptic('success'); lookup(codes[0].rawValue); } else requestAnimationFrame(tick); };
-          tick();
-        } catch { msg.textContent = 'Camera unavailable. Type the number under the barcode instead.'; }
-      } }),
-      !canScan && h('div', { class: 't-footnote c-2' }, 'This browser can’t read barcodes from the camera. Type the numbers printed under the barcode.'),
+    const sheet = openSheet({ title: 'Type Barcode', content: h('div', { class: 'stack' },
       h('label', { class: 'field' }, input), msg,
-      Button({ label: 'Look Up', variant: 'primary', block: true, onClick: () => { const c = input.value.replace(/\D/g, ''); if (c.length < 8) { msg.textContent = 'Enter the full barcode number.'; return; } lookup(c); } })) });
+      Button({ label: 'Look Up', variant: 'primary', block: true, onClick: () => { const c = input.value.replace(/\D/g, ''); if (c.length < 8) { msg.textContent = 'Enter the full barcode number.'; return; } sheet.close(); lookupAndOpen(c, notFound); } })) });
+    setTimeout(() => input.focus(), 300);
   }
+  const barcodeSheet = () => openScanner({ onCode: (c) => lookupAndOpen(c, notFound), onManual: typeBarcode });
 
   const seg = SegmentedControl({ label: 'Source', value: tab === 'recent' ? 'foryou' : tab, onChange: (v) => { tab = v; render(); },
     options: [{ value: 'foryou', label: 'For You' }, { value: 'search', label: 'Search' }, { value: 'mine', label: 'My Foods' }, { value: 'meals', label: 'Meals' }] });

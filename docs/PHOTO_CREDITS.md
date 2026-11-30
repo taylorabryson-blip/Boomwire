@@ -110,3 +110,5 @@ Photos looked up on demand in the app (scanned products, search results) come fr
 | f-potato.webp | https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/BakedPotatoWithButter.jpg/330px-BakedPotatoWithButter.jpg |
 | f-quinoa.webp | https://images.openfoodfacts.org/images/products/502/504/202/9210/front_en.3.400.jpg |
 | f-popcorn.webp | https://images.openfoodfacts.org/images/products/081/692/502/0272/front_en.7.400.jpg |
+| d-calypso.webp | https://images.openfoodfacts.org/images/products/007/958/118/4034/front_en.21.400.jpg |
+| f-sandwich.webp | https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Submarine_sandwich_with_toppings_and_dijon_mustard.jpg/330px-Submarine_sandwich_with_toppings_and_dijon_mustard.jpg |

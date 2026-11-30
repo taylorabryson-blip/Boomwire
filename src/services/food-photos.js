@@ -21,8 +21,9 @@ export function knownPhoto(food) {
   if (!food) return null;
   if (food.photo) return food.photo;
   const id = String(food.sourceId ?? '');
-  if (id.startsWith('drink:')) return DRINK_PHOTOS[id.slice(6)] ?? null;
+  if (id.startsWith('drink:')) return DRINK_PHOTOS[id.slice(6)] ?? DRINK_PHOTOS[id.slice(6).split(':')[0]] ?? null;
   if (id.startsWith('recipe:')) return FOOD_PHOTOS[id.slice(7)] ?? null;
+  if (id.startsWith('sandwich:')) return /^PB&J/.test(food.name) ? FOOD_PHOTOS.pbj ?? FOOD_PHOTOS.sandwich : FOOD_PHOTOS.sandwich;
   if (food.source === 'usda' && BY_USDA.has(id)) return BY_USDA.get(id);
   const c = load()[cacheKey(food)];
   return c || null;
@@ -42,9 +43,19 @@ export function searchName(f) {
   return n.toLowerCase();
 }
 
+// At most 2 lookups at a time, so long lists don't trip the free services' limits.
+let active = 0; const waiting = [];
+const slot = () => new Promise((ok) => { if (active < 2) { active++; ok(); } else waiting.push(ok); });
+const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
+class Busy extends Error {}
 async function getJSON(url, ms = 6000) {
+  await slot();
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); }
+  try {
+    const r = await fetch(url, { signal: c.signal });
+    if (r.status === 429 || r.status >= 500) throw new Busy();
+    return r.ok ? await r.json() : null;
+  } catch (e) { if (e instanceof Busy) throw e; return null; } finally { clearTimeout(t); release(); }
 }
 
 async function fromOFF(code) {
@@ -74,8 +85,10 @@ export async function photoFor(food) {
   if (inflight.has(key)) return inflight.get(key);
   const p = (async () => {
     let url = null;
-    if (food.source === 'off' && food.sourceId) url = await fromOFF(food.sourceId);
-    if (!url && food.source !== 'custom') url = await fromWikipedia(searchName(food));
+    try {
+      if (food.source === 'off' && food.sourceId) url = await fromOFF(food.sourceId);
+      if (!url && !['custom', 'off', 'label'].includes(food.source)) url = await fromWikipedia(searchName(food));
+    } catch { return null; } // busy: try again another time, don't remember "no photo"
     c[key] = url ?? ''; save();
     return url;
   })().finally(() => inflight.delete(key));
