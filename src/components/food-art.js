@@ -61,7 +61,7 @@ const RULES = [
   [/apple(?!sauce)|pear|peach/, 'apple'], [/strawberr|berr|cherr|grape/, 'berry'], [/avocado|guacamole/, 'avocado'],
   [/egg/, 'egg'], [/chicken|turkey|tender|wing|nugget/, 'chicken'], [/salmon|tuna|fish|shrimp|cod|tilapia/, 'fish'],
   [/beef|steak|pork|jerky|bacon|sausage|ham|lamb/, 'meat'], [/yogurt|cottage|skyr/, 'yogurt'], [/cheese|mozzarella|cheddar|cracker/, 'cheese'],
-  [/coffee|espresso|latte|cappuccino|tea\b/, 'coffee'], [/energy|monster|red bull|bang|celsius|soda|cola|sprite|can\b/, 'can'],
+  [/coffee|espresso|latte|cappuccino|tea\b/, 'coffee'], [/energy|monster|red bull|bang|celsius|soda|cola|sprite|\bcans?\b/, 'can'],
   [/juice|lemonade|orange/, 'juice'], [/milk|whey|protein shake|protein powder|isolate/, 'milk'],
   [/water|gatorade|powerade|electrolyte|sports drink|smoothie|kombucha|drink|beverage|bottle/, 'bottle'],
   [/pb&j|sandwich|sub\b|toast/, 'sandwich'], [/bread|bagel|tortilla|bun|waffle|pancake/, 'bread'],

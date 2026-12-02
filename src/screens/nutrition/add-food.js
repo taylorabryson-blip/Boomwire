@@ -29,7 +29,9 @@ export async function mount(root, { params }) {
   const done = () => navigate(`#/meal?meal=${meal}&date=${date}`, { replace: true });
 
   const foodRow = (f) => ListRow({
-    iconNode: FoodArt(f), title: f.name, subtitle: h('span', {}, `${f.brand ? `${f.brand} · ` : ''}${Math.round(f.nutrients.kcal)} kcal / ${f.basisLabel} · `, SourceBadge(f.verification)),
+    iconNode: FoodArt(f), title: f.name, subtitle: h('span', {}, `${f.brand ? `${f.brand} · ` : ''}${String(f.sourceId ?? '').startsWith('home:') && f.portions?.[0] && f.basisGrams
+      ? `${f.portions[0][0]} · ${Math.round((f.nutrients.kcal * f.portions[0][1]) / f.basisGrams)} kcal`
+      : `${Math.round(f.nutrients.kcal)} kcal / ${f.basisLabel}`} · `, SourceBadge(f.verification)),
     chevron: false, trailing: h('span', { class: 'add-btn' }, icon('plus', 16)),
     onClick: () => openFoodSheet(f, { date, meal, onDone: done }),
   });
@@ -39,17 +41,19 @@ export async function mount(root, { params }) {
     const my = ++searchToken;
     if (tab === 'search') {
       if (!query.trim()) {
-        results.replaceChildren(Card({}, EmptyState({ iconName: 'search', title: 'Search foods', body: '7,283 foods from the USDA database, plus packaged brands from Open Food Facts.' })));
+        results.replaceChildren(Card({}, EmptyState({ iconName: 'search', title: 'Search foods', body: '12,000+ foods and home-cooked dishes from USDA, plus every packaged brand from Open Food Facts.' })));
         loadUSDA().catch(() => {});
         return;
       }
       results.replaceChildren(h('div', { class: 't-footnote c-2', style: { padding: '8px 4px' } }, 'Searching…'));
-      const [usda, drinks] = await Promise.all([searchUSDA(query, 30), import('../../services/nutrition/drinks.js').then(async (m) => [...await m.myDrinks(), ...await m.drinkCatalog()])]);
+      const [usda, drinks, home] = await Promise.all([searchUSDA(query, 30), import('../../services/nutrition/drinks.js').then(async (m) => [...await m.myDrinks(), ...await m.drinkCatalog()]),
+        import('../../services/nutrition/home-cooking.js').then((m) => m.searchHome(query)).catch(() => [])]);
       if (my !== searchToken) return;
       // Bottled drinks match by name or brand and come first (one tap = the whole bottle).
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
       const drinkHits = drinks.filter((d) => words.every((w) => `${d.name} ${d.brand ?? ''}`.toLowerCase().includes(w))).slice(0, 5);
-      const list = [...drinkHits, ...usda];
+      // Home-cooking names first ("fried potatoes", "greens", "catfish"), then bottles, then USDA.
+      const list = [...home, ...drinkHits, ...usda.filter((u) => !home.some((x) => x.usdaName === u.name))];
       results.replaceChildren(
         list.length ? List(...list.map(foodRow)) : Card({}, EmptyState({ inline: true, title: 'No USDA match', body: 'Try a simpler word, search brands below, or create the food.' })),
         h('div', { class: 'btn-row' },
@@ -71,6 +75,30 @@ export async function mount(root, { params }) {
       blocks.push(h('div', { class: 'row', style: { gap: '8px' } },
         Button({ label: 'Drinks', iconName: 'drop', size: 'small', onClick: async () => (await import('./drinks-sheet.js')).openDrinks({ date, meal }) }),
         Button({ label: 'Build a Sandwich', iconName: 'plus', size: 'small', onClick: async () => (await import('./sandwich-sheet.js')).openSandwichBuilder({ date, meal, onDone: done }) })));
+      // Home cooking: one-tap dishes for this meal in the way you cook.
+      const profile = await repo.getProfile();
+      if (my !== searchToken) return;
+      const { homePicks } = await import('../../services/nutrition/home-cooking.js');
+      const { FOOD_STYLES } = await import('../../data/foods/home-cooking.js');
+      const picks = await homePicks(profile.foodStyles, meal, 12);
+      if (picks.length) {
+        blocks.push(h('div', {}, h('div', { class: 'section__header t-footnote c-2 row', style: { justifyContent: 'space-between' } }, h('span', {}, 'Home cooking · tap to add'), h('button', { class: 'link', type: 'button', onClick: async () => { await repo.updateProfile({ foodStyles: null }); render(); } }, 'Edit')),
+          h('div', { class: 'home-cards', 'data-no-swipe': '' }, picks.map((d) => {
+            const p = d.food.portions[0];
+            const kcal = Math.round(p && d.food.basisGrams ? (d.food.nutrients.kcal * p[1]) / d.food.basisGrams : d.food.nutrients.kcal);
+            return h('button', { class: 'home-card', type: 'button', 'aria-label': `Add ${d.name}, ${p ? p[0] : d.food.basisLabel}, ${kcal} calories`, onClick: quick(d.food, p ? { label: p[0], grams: p[1] } : { label: d.food.basisLabel, quantity: 1 }) },
+              FoodArt(d.food, { size: 104 }), h('span', { class: 'home-card__plus' }, icon('plus', 14)),
+              h('span', { class: 'home-card__name' }, d.name.replace(/ \(.*\)$/, '')), h('span', { class: 'home-card__meta' }, `${p ? p[0].replace(/^1 /, '') : d.food.basisLabel} · ${kcal} kcal`));
+          }))));
+      } else if (!profile.foodStyles) {
+        const pickStyles = new Set();
+        const save = h('button', { class: 'link', type: 'button', onClick: async () => { if (!pickStyles.size) return; await repo.updateProfile({ foodStyles: [...pickStyles] }); haptic('success'); render(); } }, 'Done');
+        blocks.push(Card({}, h('div', { class: 'stack stack--tight' },
+          h('div', { class: 't-headline' }, 'What do you cook at home?'),
+          h('p', { class: 't-footnote c-2', style: { margin: 0 } }, 'I’ll put your everyday dishes one tap away.'),
+          h('div', { class: 'chips' }, FOOD_STYLES.map((st) => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onClick: (e) => { const on = !pickStyles.has(st.id); on ? pickStyles.add(st.id) : pickStyles.delete(st.id); e.currentTarget.setAttribute('aria-pressed', String(on)); haptic(); } }, st.label))),
+          h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('button', { class: 'link c-2', type: 'button', onClick: async () => { await repo.updateProfile({ foodStyles: [] }); render(); } }, 'Not now'), save))));
+      }
       if (prev) {
         const t = totals(prev.entries);
         const when = parseDateKey(prev.date).toLocaleDateString(undefined, { weekday: 'long' });
@@ -139,7 +167,7 @@ export async function mount(root, { params }) {
 
   const seg = SegmentedControl({ label: 'Source', value: tab === 'recent' ? 'foryou' : tab, onChange: (v) => { tab = v; render(); },
     options: [{ value: 'foryou', label: 'For You' }, { value: 'search', label: 'Search' }, { value: 'mine', label: 'My Foods' }, { value: 'meals', label: 'Meals' }] });
-  const search = Search({ placeholder: 'Search 7,283 foods + brands', onInput: (v) => { query = v; if (v.trim() && tab !== 'search') { tab = 'search'; seg.querySelectorAll('.segmented__item')[1]?.click(); } clearTimeout(search._t); search._t = setTimeout(render, 180); } });
+  const search = Search({ placeholder: 'Search foods, dishes & brands', onInput: (v) => { query = v; if (v.trim() && tab !== 'search') { tab = 'search'; seg.querySelectorAll('.segmented__item')[1]?.click(); } clearTimeout(search._t); search._t = setTimeout(render, 180); } });
   root.append(
     NavHeader({ title: `Add to ${MEAL_LABELS[meal]}`, back: { href: '#/nutrition', label: 'Nutrition' },
       trailing: h('div', { class: 'row', style: { gap: '8px' } },

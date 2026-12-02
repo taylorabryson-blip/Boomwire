@@ -11,6 +11,11 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.5', items: [
+    'Home cooking: 65 soul food & Southern dishes by the names you use: fried potatoes & onions, greens, fried catfish and whiting, smothered chicken, mac and cheese, candied yams, cornbread, black-eyed peas, neck bones, chitlins, oxtails, grits, biscuits and gravy, sweet potato pie, banana pudding, sweet tea, Kool-Aid, plus Indiana’s pork tenderloin sandwich and sugar cream pie',
+    'Tell Hercules what you cook at home and your dishes show up one tap away for each meal, with real photos and real portions (1 thigh, 1 fillet, 1 cup of greens)',
+    'Say it the way you’d say it: “fried catfish, greens and cornbread with a sweet tea” logs all four',
+  ] },
   { version: '0.12.4', items: [
     '5,000+ more foods and dishes from USDA’s survey of what people actually eat: pupusas, pasteles, tamales, biryani, pho, fufu, jambalaya, curries, dumplings, plantains and many more, with real portions like “1 pupusa”',
     'Search understands what you call it: tostones, mofongo, arroz con pollo, rice and beans, fried rice, lumpia, shawarma, and Spanish words like pollo, pernil or habichuelas',

@@ -1,0 +1,90 @@
+/**
+ * Home cooking by food culture: the names people actually say, mapped to USDA
+ * rows (FNDDS = foods as eaten, with real portions) or summed from USDA
+ * ingredients. Shown first in search and as one-tap picks for people who cook
+ * that way. Start: Soul food & Southern (incl. Indiana staples).
+ *
+ * Entry: { key, name, say: [other names], usda: 'exact USDA description', portion: preferred portion label (startsWith),
+ *          or parts: [[usda description, grams, label]], portionLabel }
+ * meal: when it's usually eaten (breakfast | lunch | dinner | snacks) for one-tap picks.
+ */
+export const FOOD_STYLES = [
+  { id: 'soul', label: 'Soul food & Southern' },
+  { id: 'mexican', label: 'Mexican' },
+  { id: 'caribbean', label: 'Caribbean' },
+  { id: 'african', label: 'African' },
+  { id: 'asian', label: 'Asian' },
+  { id: 'middle_eastern', label: 'Middle Eastern' },
+  { id: 'indian', label: 'Indian & Pakistani' },
+];
+
+export const HOME_DISHES = [
+  // ── Soul food & Southern ───────────────────────────────────────────
+  { style: 'soul', key: 'fried_potatoes_onions', name: 'Fried potatoes & onions', say: ['stir fried potatoes', 'fried potatoes', 'potatoes and onions', 'skillet potatoes', 'breakfast potatoes', 'home fries'], usda: 'Potato, home fries, with vegetables', portion: '1 cup', meal: ['breakfast', 'dinner'] },
+  { style: 'soul', key: 'fried_chicken_thigh', name: 'Fried chicken thigh', say: ['fried chicken', 'chicken thigh fried'], usda: 'Chicken thigh, fried, coated, skin / coating eaten, from raw', portion: '1 medium thigh', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'fried_chicken_leg', name: 'Fried chicken leg (drumstick)', say: ['fried chicken leg', 'fried drumstick', 'chicken leg'], usda: 'Chicken drumstick, fried, coated, skin / coating eaten, from raw', portion: '1 medium drumstick', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'fried_chicken_breast', name: 'Fried chicken breast', say: ['fried chicken breast'], usda: 'Chicken breast, fried, coated, skin / coating eaten, from raw', portion: '1 medium breast', meal: ['dinner'] },
+  { style: 'soul', key: 'fried_wings', name: 'Fried chicken wings', say: ['wings', 'fried wings', 'chicken wings'], usda: 'Chicken wing, fried, coated, from raw', portion: '1 wing', meal: ['dinner', 'snacks'] },
+  { style: 'soul', key: 'lemon_pepper_wings', name: 'Lemon pepper / hot wings', say: ['lemon pepper wings', 'hot wings', 'buffalo wings', 'wing dings'], usda: 'Chicken "wings" with other sauces or seasoning, from other sources', meal: ['dinner', 'snacks'] },
+  { style: 'soul', key: 'fried_catfish', name: 'Fried catfish', say: ['catfish', 'fried fish'], usda: 'Fish, catfish, fried', portion: '1 small/regular fillet', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'fried_whiting', name: 'Fried whiting', say: ['whiting', 'fish fry'], usda: 'Fish, whiting, fried', portion: '1 small/regular fillet', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'fish_sandwich', name: 'Fried fish sandwich', say: ['fish sandwich'], usda: 'Fish sandwich, fried, on white bun', portion: '1 regular', meal: ['lunch'] },
+  { style: 'soul', key: 'salmon_patty', name: 'Salmon patties (croquettes)', say: ['salmon patty', 'salmon croquettes', 'salmon cakes'], usda: 'Fish, salmon cake or patty', portion: '1 cake or patty', meal: ['breakfast', 'dinner'] },
+  { style: 'soul', key: 'pork_chop', name: 'Fried pork chop', say: ['pork chops', 'fried pork chop', 'smothered pork chop'], usda: 'Pork, chop, coated, lean and fat eaten', portion: '1 regular', meal: ['dinner'] },
+  { style: 'soul', key: 'smothered_chicken', name: 'Smothered chicken (with gravy)', say: ['smothered chicken', 'chicken and gravy'], parts: [['Chicken thigh, fried, coated, skin / coating eaten, from raw', 120, 'fried chicken thigh'], ['Gravy, poultry', 60, '¼ cup gravy']], portionLabel: '1 piece with gravy', meal: ['dinner'] },
+  { style: 'soul', key: 'collard_greens', name: 'Collard greens (with smoked meat)', say: ['greens', 'collards', 'collard greens'], usda: 'Greens with ham or pork', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'turnip_greens', name: 'Turnip or mustard greens', say: ['turnip greens', 'mustard greens'], usda: 'Turnip greens, fresh, cooked, fat added', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'cabbage', name: 'Fried cabbage', say: ['cabbage', 'fried cabbage', 'cabbage with ham hocks'], usda: 'Cabbage with ham hocks', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'mac_cheese', name: 'Baked mac and cheese', say: ['mac and cheese', 'mac n cheese', 'macaroni and cheese', 'baked macaroni'], usda: 'Macaroni or noodles with cheese', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'candied_yams', name: 'Candied yams', say: ['yams', 'candied yams', 'sweet potatoes'], usda: 'Sweet potato, candied', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'cornbread', name: 'Cornbread', say: ['cornbread', 'hot water cornbread', 'corn bread'], usda: 'Cornbread, made from home recipe', grams: ['1 piece (2½" square)', 65], meal: ['dinner'] },
+  { style: 'soul', key: 'black_eyed_peas', name: 'Black-eyed peas', say: ['black eyed peas', 'blackeyed peas'], usda: 'Blackeyed peas, from dried', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'red_beans_rice', name: 'Red beans and rice', say: ['red beans and rice', 'red beans'], usda: 'Kidney beans and white rice', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'pinto_beans', name: 'Pinto beans (with ham)', say: ['pinto beans', 'beans and ham'], usda: 'Pinto beans with meat', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'butter_beans', name: 'Butter beans (lima)', say: ['butter beans', 'lima beans'], usda: 'Lima beans, from dried', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'green_beans', name: 'Green beans (Southern style)', say: ['green beans', 'string beans'], usda: 'Green beans, canned, cooked, fat added, NS as to fat type', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'fried_okra', name: 'Fried okra', say: ['okra'], usda: 'Fried okra', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'corn', name: 'Corn (buttered)', say: ['corn', 'corn on the cob'], usda: 'Corn, fresh, cooked with butter or margarine', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'potato_salad', name: 'Potato salad', say: ['potato salad'], usda: 'Potato salad with egg, made with mayonnaise', portion: '1 cup', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'mashed_potatoes', name: 'Mashed potatoes & gravy', say: ['mashed potatoes'], usda: 'Potato, mashed, from fast food, with gravy', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'dressing', name: 'Cornbread dressing', say: ['dressing', 'stuffing', 'cornbread dressing'], usda: 'Cornbread stuffing', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'chitlins', name: 'Chitlins', say: ['chitterlings', 'chitlins'], usda: 'Chitterlings', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'neck_bones', name: 'Neck bones', say: ['neckbones', 'neck bones'], usda: 'Beef, neck bones', meal: ['dinner'] },
+  { style: 'soul', key: 'turkey_necks', name: 'Turkey necks', say: ['turkey neck', 'smoked turkey necks'], usda: 'Turkey, neck', portion: '1 medium neck', meal: ['dinner'] },
+  { style: 'soul', key: 'turkey_wing', name: 'Smothered turkey wing', say: ['turkey wings', 'baked turkey wings'], usda: 'Turkey, wing, cooked, skin eaten', portion: '1 medium wing', meal: ['dinner'] },
+  { style: 'soul', key: 'oxtails', name: 'Oxtails', say: ['oxtail'], usda: 'Beef, oxtails', portion: '1 tail bone', meal: ['dinner'] },
+  { style: 'soul', key: 'pigs_feet', name: 'Pig feet', say: ['pigs feet', "pig's feet"], usda: "Pork, pig's feet", meal: ['dinner'] },
+  { style: 'soul', key: 'ribs', name: 'BBQ ribs / rib tips', say: ['ribs', 'rib tips', 'bbq ribs', 'spare ribs'], parts: [['Pork, ribs', 140, '4 ribs'], ['Sauce, barbecue, KC MASTERPIECE, original', 36, '2 tbsp BBQ sauce']], portionLabel: '4 ribs with sauce', meal: ['dinner'] },
+  { style: 'soul', key: 'pulled_pork', name: 'BBQ pulled pork sandwich', say: ['pulled pork', 'bbq sandwich'], usda: 'Barbecue pork sandwich, on white bun', portion: '1 regular', meal: ['lunch', 'dinner'] },
+  { style: 'soul', key: 'hot_links', name: 'Hot links / smoked sausage', say: ['hot link', 'hot links', 'smoked sausage', 'polish sausage'], usda: 'Polish sausage', portion: '1 bun-size', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'chicken_dumplings', name: 'Chicken and dumplings', say: ['chicken and dumplings', 'chicken n dumplings'], usda: 'Chicken or turkey with dumplings', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'meatloaf', name: 'Meatloaf', say: ['meat loaf'], usda: 'Meat loaf made with beef, with tomato-based sauce', portion: '1 medium slice', meal: ['dinner'] },
+  { style: 'soul', key: 'spaghetti', name: 'Spaghetti with meat sauce', say: ['spaghetti', 'baked spaghetti'], usda: 'Pasta with tomato-based sauce and meat, home recipe', portion: '1 cup', meal: ['dinner'] },
+  { style: 'soul', key: 'chili', name: 'Chili with beans', say: ['chili'], usda: 'Chili with meat and beans', portion: '1 cup', meal: ['dinner', 'lunch'] },
+  { style: 'soul', key: 'liver_onions', name: 'Liver and onions', say: ['liver and onions'], usda: 'Liver, beef or calves, and onions', meal: ['dinner'] },
+  { style: 'soul', key: 'fried_green_tomatoes', name: 'Fried green tomatoes', say: ['green tomatoes'], usda: 'Fried green tomatoes', portion: '1 slice', meal: ['dinner'] },
+  { style: 'soul', key: 'country_fried_steak', name: 'Country fried steak', say: ['chicken fried steak', 'cube steak'], usda: 'Beef, steak, country fried', portion: '1 regular', meal: ['dinner'] },
+  { style: 'soul', key: 'pork_tenderloin_sandwich', name: 'Breaded pork tenderloin sandwich (Indiana)', say: ['tenderloin sandwich', 'pork tenderloin', 'breaded tenderloin'], parts: [['Pork, chop, coated, lean and fat eaten', 140, 'breaded pork tenderloin'], ['Rolls, hamburger or hotdog, plain', 44, 'bun'], ['Pickles, cucumber, dill or kosher dill', 14, 'pickles'], ['Mustard, prepared, yellow', 5, 'mustard']], portionLabel: '1 sandwich', meal: ['lunch', 'dinner'] },
+  { style: 'soul', key: 'fried_bologna', name: 'Fried bologna sandwich', say: ['bologna sandwich', 'fried bologna'], usda: 'Bologna sandwich on white, with cheese', portion: '1 regular', meal: ['lunch', 'breakfast'] },
+  // Breakfast
+  { style: 'soul', key: 'grits', name: 'Grits (with butter)', say: ['grits'], usda: 'Grits, regular or quick, made with water, fat added', portion: '1 cup', meal: ['breakfast'] },
+  { style: 'soul', key: 'cheese_grits', name: 'Cheese grits', say: ['cheese grits'], usda: 'Grits, with cheese, fat added', portion: '1 cup', meal: ['breakfast'] },
+  { style: 'soul', key: 'shrimp_grits', name: 'Shrimp and grits', say: ['shrimp and grits', 'shrimp n grits'], parts: [['Grits, with cheese, fat added', 245, '1 cup cheese grits'], ['Crustaceans, shrimp, cooked', 85, '3 oz shrimp']], portionLabel: '1 bowl', meal: ['breakfast', 'dinner'] },
+  { style: 'soul', key: 'biscuits_gravy', name: 'Biscuits and gravy', say: ['biscuits and gravy', 'biscuit and gravy'], usda: 'Biscuit with gravy', meal: ['breakfast'] },
+  { style: 'soul', key: 'biscuit', name: 'Buttermilk biscuit', say: ['biscuit', 'biscuits'], usda: 'Biscuit, home recipe', meal: ['breakfast'] },
+  { style: 'soul', key: 'scrambled_eggs', name: 'Scrambled eggs', say: ['eggs', 'scrambled eggs', 'cheese eggs'], usda: 'Egg omelet or scrambled egg, made with butter', portion: '1 egg', meal: ['breakfast'] },
+  { style: 'soul', key: 'fried_eggs', name: 'Fried eggs', say: ['fried egg', 'fried eggs', 'over easy'], usda: 'Egg, whole, fried with butter', portion: '1 egg', meal: ['breakfast'] },
+  { style: 'soul', key: 'sausage_patty', name: 'Sausage patties', say: ['sausage', 'breakfast sausage', 'sausage patty'], usda: 'Pork sausage', portion: '1 patty', meal: ['breakfast'] },
+  { style: 'soul', key: 'bacon', name: 'Bacon', say: ['bacon'], usda: 'Bacon or side pork, fresh, cooked', portion: '1 medium slice', meal: ['breakfast'] },
+  { style: 'soul', key: 'chicken_waffles', name: 'Chicken and waffles', say: ['chicken and waffles', 'chicken n waffles'], parts: [['Chicken wing, fried, coated, from raw', 165, '3 fried wings'], ['Waffle, plain', 75, '1 waffle'], ['Syrups, table blends, pancake', 40, '2 tbsp syrup']], portionLabel: '1 plate', meal: ['breakfast', 'dinner'] },
+  // Sweets & drinks
+  { style: 'soul', key: 'sweet_potato_pie', name: 'Sweet potato pie', say: ['sweet potato pie'], usda: 'Pie, sweet potato', portion: '1 regular slice', meal: ['snacks'] },
+  { style: 'soul', key: 'peach_cobbler', name: 'Peach cobbler', say: ['cobbler', 'peach cobbler'], usda: 'Cobbler, peach', portion: '1 cup', meal: ['snacks'] },
+  { style: 'soul', key: 'banana_pudding', name: 'Banana pudding', say: ['banana pudding', 'nanner pudding'], usda: 'Banana pudding', meal: ['snacks'] },
+  { style: 'soul', key: 'pound_cake', name: 'Pound cake', say: ['pound cake'], usda: 'Cake, pound', portion: '1 piece', meal: ['snacks'] },
+  { style: 'soul', key: 'red_velvet', name: 'Red velvet cake', say: ['red velvet'], usda: 'Cake or cupcake, red velvet', portion: '1 piece', meal: ['snacks'] },
+  { style: 'soul', key: 'sugar_cream_pie', name: 'Sugar cream pie (Indiana, approx.)', say: ['sugar cream pie', 'hoosier pie'], usda: 'Pie, custard', portion: '1 slice', meal: ['snacks'] },
+  { style: 'soul', key: 'sweet_tea', name: 'Sweet tea', say: ['sweet tea', 'iced tea'], usda: 'Tea, iced, brewed, black, pre-sweetened with sugar', drinkOz: 16, meal: ['lunch', 'dinner'] },
+  { style: 'soul', key: 'kool_aid', name: 'Kool-Aid (sweetened)', say: ['kool aid', 'koolaid', 'red drink', 'juice drink'], usda: 'Fruit flavored drink, powdered, reconstituted', drinkOz: 16, meal: ['lunch', 'dinner'] },
+  { style: 'soul', key: 'lemonade', name: 'Lemonade (homemade)', say: ['lemonade'], usda: 'Lemonade, fruit flavored drink', drinkOz: 16, meal: ['lunch', 'dinner'] },
+];

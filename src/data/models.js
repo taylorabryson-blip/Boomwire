@@ -83,6 +83,7 @@ export const SCHEMAS = {
       mode: { type: 'enum', values: ['full', 'nutrition'], nullable: true },
       style: { type: 'enum', values: STYLES.map((x) => x.id), nullable: true },
       focusAreas: { type: 'enumArray', values: FOCUS_AREAS.map((x) => x.id), nullable: true },
+      foodStyles: { type: 'enumArray', values: ['soul', 'mexican', 'caribbean', 'african', 'asian', 'middle_eastern', 'indian'], nullable: true },
     },
   },
   bodyMetrics: {
@@ -374,7 +375,7 @@ export class ValidationError extends Error {
 export const DEFAULT_SETTINGS = Object.freeze({ units: 'imperial', hydrationGoalMl: null, reminders: null, nutritionTargets: null, macroDisplay: 'grams', lastSeenVersion: null, voice: null, appearance: null, widgetKey: null });
 export const DEFAULT_PROFILE = Object.freeze({
   displayName: null, birthYear: null, sex: null, heightCm: null, experience: null, goal: null,
-  trainingDaysTarget: null, sessionMinutes: null, activityLevel: null, environment: null, gear: null, customGear: null, mode: null, style: null, focusAreas: null,
+  trainingDaysTarget: null, sessionMinutes: null, activityLevel: null, environment: null, gear: null, customGear: null, mode: null, style: null, focusAreas: null, foodStyles: null,
 });
 
 /** Approximate age from birth year (±1 year). null when unknown. */

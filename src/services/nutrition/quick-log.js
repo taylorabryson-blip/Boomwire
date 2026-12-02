@@ -39,19 +39,27 @@ let builtins = null;
 async function builtinFoods() {
   if (builtins) return builtins;
   const [{ allDrinkFoods }, { suggestionCatalog }] = await Promise.all([import('./drinks.js'), import('./suggest.js')]);
-  const [drinks, sugg] = await Promise.all([allDrinkFoods(), suggestionCatalog()]);
-  builtins = [...drinks.map((f) => ({ f, portion: null })), ...sugg.map((x) => ({ f: x.food, portion: x.grams ? { grams: x.grams, label: x.label } : null }))];
+  const { homeDishes } = await import('./home-cooking.js');
+  const [drinks, sugg, home] = await Promise.all([allDrinkFoods(), suggestionCatalog(), homeDishes().catch(() => [])]);
+  builtins = [
+    // Home dishes match on every name people use for them ("greens", "fried potatoes").
+    ...home.flatMap((d) => [d.name, ...(d.say ?? [])].map((alias) => ({ f: d.food, alias: `${d.name} ${alias}`, portion: d.food.portions[0] ? { grams: d.food.portions[0][1], label: d.food.portions[0][0] } : null }))),
+    ...drinks.map((f) => ({ f, portion: null })), ...sugg.map((x) => ({ f: x.food, portion: x.grams ? { grams: x.grams, label: x.label } : null }))];
   return builtins;
 }
+const STOP = new Set(['and', 'with', 'of', 'the', 'some', 'my', 'plate', 'side']);
 function builtinMatch(item, list) {
-  const want = words(item.food);
+  const want = words(item.food).filter((w) => !STOP.has(w));
   if (!want.length) return null;
   let best = null;
   for (const x of list) {
-    const have = new Set(words(`${x.f.name} ${x.f.brand ?? ''} ${x.f.flavor ?? ''}`));
+    const have = new Set(words(x.alias ?? `${x.f.name} ${x.f.brand ?? ''} ${x.f.flavor ?? ''}`));
     const hit = want.filter((w) => have.has(w)).length;
     if (hit < want.length) continue; // every word you said must be in the name
-    const s = hit - have.size * 0.05 - (x.f.flavors ? 0.5 : 0); // tighter names win
+    // Exactly what they said ("greens" = the greens alias) beats a longer name that happens to contain it.
+    const said = x.alias ? words(x.alias.slice(x.f.name.length)).filter((w) => !STOP.has(w)) : null;
+    const exact = said && said.length === want.length && want.every((w) => said.includes(w)) ? 10 : 0;
+    const s = exact + hit - have.size * 0.05 - (x.f.flavors ? 0.5 : 0); // tighter names win
     if (!best || s > best.s) best = { ...x, s };
   }
   return best;
@@ -69,7 +77,11 @@ const usdaCovers = (item, f) => { if (!f) return false; const have = new Set(wor
 export async function resolveMeal(text) {
   let items = null;
   try { const { parseFoodsAI } = await import('../brain.js'); items = await parseFoodsAI(text); } catch { items = null; }
-  if (!items?.length) items = parseMeal(text);
+  // Dishes with "and" in the name stay one item ("potatoes and onions", "red beans and rice").
+  const { HOME_DISHES } = await import('../../data/foods/home-cooking.js');
+  let t2 = String(text).toLowerCase();
+  for (const d of HOME_DISHES) for (const a of [d.name.toLowerCase().replace('&', 'and'), ...(d.say ?? [])]) if (/ and /.test(a) && t2.includes(a)) t2 = t2.split(a).join(a.replace(/ and /g, ' n '));
+  if (!items?.length) items = parseMeal(t2);
   if (!items.length) return [];
   const [recents, custom, built] = await Promise.all([recentFoods(80), repo.list('foods'), builtinFoods().catch(() => [])]);
   return Promise.all(items.map(async (item) => {

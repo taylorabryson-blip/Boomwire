@@ -6,7 +6,7 @@
  * Answers are cached on the phone (including "no photo"), so each food is looked
  * up once. Returns null offline or when nothing fits; the drawing stays then.
  */
-import { DRINK_PHOTOS, FOOD_PHOTOS } from '../data/foods/photos.js';
+import { DRINK_PHOTOS, FOOD_PHOTOS, HOME_PHOTOS } from '../data/foods/photos.js';
 import { SUGGESTION_FOODS } from '../data/foods/suggestions.js';
 
 const BY_USDA = new Map(SUGGESTION_FOODS.filter((s) => s.id && FOOD_PHOTOS[s.key]).map((s) => [String(s.id), FOOD_PHOTOS[s.key]]));
@@ -23,6 +23,7 @@ export function knownPhoto(food) {
   const id = String(food.sourceId ?? '');
   if (id.startsWith('drink:')) return DRINK_PHOTOS[id.slice(6)] ?? DRINK_PHOTOS[id.slice(6).split(':')[0]] ?? null;
   if (id.startsWith('recipe:')) return FOOD_PHOTOS[id.slice(7)] ?? null;
+  if (id.startsWith('home:') && HOME_PHOTOS[id.slice(5)]) return HOME_PHOTOS[id.slice(5)];
   if (id.startsWith('sandwich:')) return /^PB&J/.test(food.name) ? FOOD_PHOTOS.pbj ?? FOOD_PHOTOS.sandwich : FOOD_PHOTOS.sandwich;
   if (food.source === 'usda' && BY_USDA.has(id)) return BY_USDA.get(id);
   const c = load()[cacheKey(food)];
@@ -33,6 +34,7 @@ const cacheKey = (f) => (f.source === 'off' && f.sourceId ? `off:${f.sourceId}` 
 
 /** "Bananas, raw" → "Banana"; "Cheese, cheddar" → "Cheddar cheese"-ish; brand foods keep the name. */
 export function searchName(f) {
+  if (String(f.sourceId ?? '').startsWith('home:')) return f.name.replace(/\s*\(.*?\)/g, '').replace('&', 'and').toLowerCase();
   let n = String(f.usdaName ?? f.name ?? '').replace(/\(.*?\)/g, '').trim();
   const parts = n.split(',').map((x) => x.trim()).filter(Boolean);
   if (parts.length > 1 && /^(snacks|candies|beverages|fast foods|cereals ready-to-eat|restaurant)$/i.test(parts[0])) n = parts[1];

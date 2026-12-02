@@ -83,3 +83,22 @@ test('Calypso flavors each have their own label numbers', () => {
   assert.ok(c.variants.length >= 6);
   assert.notEqual(c.variants.find((v) => v.flavor === 'Strawberry').n.kcal, c.variants.find((v) => v.flavor === 'Ocean Blue').n.kcal);
 });
+
+// v0.12.5: home cooking (soul food & Southern).
+import { readFileSync } from 'node:fs';
+import { HOME_DISHES } from '../src/data/foods/home-cooking.js';
+import { HOME_PHOTOS } from '../src/data/foods/photos.js';
+
+test('every home dish points at a real USDA row and a real portion', () => {
+  const rows = new Map([...JSON.parse(readFileSync('src/data/foods/usda-fndds.json')).foods, ...JSON.parse(readFileSync('src/data/foods/usda-sr-legacy.json')).foods].map((r) => [r[1], r]));
+  assert.ok(HOME_DISHES.length >= 60);
+  for (const d of HOME_DISHES) {
+    for (const n of d.parts ? d.parts.map((p) => p[0]) : [d.usda]) assert.ok(rows.has(n), `${d.key}: ${n}`);
+    if (d.portion && !d.parts) assert.ok(rows.get(d.usda)[11].some(([l]) => l.startsWith(d.portion)), `${d.key} portion ${d.portion}`);
+  }
+  assert.ok(HOME_DISHES.some((d) => d.say?.includes('stir fried potatoes')));
+});
+
+test('home dish photos exist on disk', () => {
+  for (const [k, p] of Object.entries(HOME_PHOTOS)) assert.ok(readFileSync(p).length > 1000, k);
+});
