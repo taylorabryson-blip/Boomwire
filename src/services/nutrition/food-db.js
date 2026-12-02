@@ -1,6 +1,6 @@
 /**
  * Food sources:
- *  - USDA SR Legacy (bundled, 7,283 foods, public domain) — "Verified"
+ *  - USDA SR Legacy (bundled, 7,283 foods) + USDA FNDDS (5,293 foods & dishes as eaten), public domain — "Verified"
  *  - Open Food Facts (live, branded/packaged, community-edited) — "Community"
  *  - Your custom foods — "Your entry"
  * Every food is normalized to { name, brand, source, sourceId, verification,
@@ -10,11 +10,20 @@ import * as repo from '../storage/repository.js';
 
 let usda = null, loading = null;
 const URL_USDA = 'src/data/foods/usda-sr-legacy.json';
+// FNDDS: ~5,000 foods as people actually eat them, incl. ~2,000 home-cooked and
+// cultural dishes (pupusas, pasteles, biryani, pho, fufu, jambalaya…) with real portions.
+const URL_FNDDS = 'src/data/foods/usda-fndds.json';
 
 export async function loadUSDA() {
   if (usda) return usda;
-  if (!loading) loading = fetch(URL_USDA).then((r) => { if (!r.ok) throw new Error('Food database failed to load'); return r.json(); }).then((d) => {
-    usda = { ...d, index: d.foods.map((f) => f[1].toLowerCase()) };
+  if (!loading) loading = Promise.all([
+    fetch(URL_USDA).then((r) => { if (!r.ok) throw new Error('Food database failed to load'); return r.json(); }),
+    fetch(URL_FNDDS).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]).then(([d, f]) => {
+    const off = d.categories.length;
+    const dishes = f ? f.foods.map((r) => [r[0], r[1], r[2] + off, ...r.slice(3)]) : [];
+    const foods = [...d.foods, ...dishes];
+    usda = { ...d, categories: [...d.categories, ...(f?.categories ?? [])], foods, index: foods.map((x) => x[1].toLowerCase()), dishesFrom: d.foods.length };
     return usda;
   });
   return loading;
@@ -23,7 +32,7 @@ export async function loadUSDA() {
 export function fromUSDARow(row, cats = usda?.categories ?? []) {
   const [id, name, cat, kcal, protein, carbs, fat, fiber, sugars, sodium, satfat, portions] = row;
   return {
-    name: name.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/, ''), brand: null, source: 'usda', sourceId: String(id), verification: 'verified', category: cats[cat] ?? null,
+    name: name.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/, '').replace(/, NS as to [^,]+/g, '').replace(/, NFS$/, '').replace(/ NFS$/, ''), brand: null, source: 'usda', sourceId: String(id), verification: 'verified', category: cats[cat] ?? null,
     basisLabel: '100 g', basisGrams: 100,
     nutrients: { kcal, protein, carbs, fat, fiber: fiber ?? null, sugars: sugars ?? null, sodium: sodium ?? null, satfat: satfat ?? null },
     portions: portions ?? [],
@@ -70,7 +79,39 @@ const BOOST = /\b(raw|cooked|roasted|boiled|grilled|whole|plain|fluid|fresh|bake
  * start of the name or of a comma-part rank higher; plain/whole foods rank
  * above processed variants; common staples are pinned first.
  */
+/**
+ * What people call a dish → how USDA names it. Plus common Spanish/Caribbean
+ * words, so "arroz con pollo" or "pollo frito" find the right food.
+ */
+const DISH_ALIASES = [
+  [/\bfried rice\b/, 'rice fried'], [/\b(tostones?|patacones?)\b/, 'plantain cooked with oil'], [/\b(maduros?|platanos? maduros?|sweet plantains?)\b/, 'plantain cooked with butter'],
+  [/\bmofongo\b/, 'green plantain with cracklings'], [/\brice and beans\b|\barroz con (habichuelas|frijoles|gandules)\b/, 'rice with stewed beans'],
+  [/\barroz con pollo\b|\bchicken and rice\b/, 'chicken or turkey and rice with tomato-based sauce'], [/\b(lumpia|spring rolls?)\b/, 'egg roll'], [/\b(shawarma|kebabs?|kabobs?|suya)\b/, 'shish kabob'],
+  [/\btikka( masala)?\b|\bbutter chicken\b/, 'chicken curry'], [/\b(yuca|cassava)\b/, 'cassava cooked'], [/\bpastelitos?\b|\bpastelillos?\b/, 'empanada'],
+  [/\bmenudo\b/, 'soup tripe'], [/\bbirria\b/, 'beef stew'], [/\bjerk chicken\b/, 'chicken thigh baked'], [/\b(griot|fried pork)\b/, 'pork fried'],
+  [/\bpancit\b/, 'lo mein'], [/\bjollof\b/, 'rice with tomato-based sauce'], [/\bmac and cheese\b|\bmac n cheese\b/, 'macaroni or noodles with cheese'],
+  [/\bcollard greens\b/, 'collards'], [/\bfried chicken\b/, 'chicken coated fried'], [/\bramen noodles\b/, 'ramen'], [/\bsoup joumou\b/, 'pumpkin soup'],
+];
+const WORDS = { arroz: 'rice', pollo: 'chicken', carne: 'beef', res: 'beef', cerdo: 'pork', puerco: 'pork', pernil: 'pork roast', chuleta: 'pork chop', pescado: 'fish',
+  camarones: 'shrimp', huevo: 'egg', huevos: 'eggs', frijoles: 'beans', habichuelas: 'beans', gandules: 'pigeon peas', queso: 'cheese', leche: 'milk', pan: 'bread',
+  frito: 'fried', frita: 'fried', fritos: 'fried', guisado: 'stewed', guisada: 'stewed', asado: 'roasted', asada: 'grilled', con: 'with', sopa: 'soup', platano: 'plantain',
+  platanos: 'plantain', papa: 'potato', papas: 'potatoes', aguacate: 'avocado', ensalada: 'salad', pasta: 'pasta', tortillas: 'tortilla' };
+
 export async function searchUSDA(query, limit = 40) {
+  const raw = query.toLowerCase().trim().replace(/\s+/g, ' ');
+  // Try the dish's USDA name and the translated words too, keep the best of each.
+  const alts = new Set();
+  for (const [re, to] of DISH_ALIASES) if (re.test(raw)) alts.add(to);
+  const translated = raw.split(' ').map((w) => WORDS[w] ?? w).filter((w) => w !== 'with').join(' ');
+  if (translated !== raw) alts.add(translated);
+  if (!alts.size) return searchExact(raw, limit);
+  const lists = await Promise.all([...alts].map((a) => searchExact(a, limit)).concat(searchExact(raw, limit)));
+  const seen = new Set(); const out = [];
+  for (let i = 0; out.length < limit && i < limit; i++) for (const l of lists) { const f = l[i]; if (f && !seen.has(f.sourceId)) { seen.add(f.sourceId); out.push(f); } }
+  return out.slice(0, limit);
+}
+
+async function searchExact(query, limit) {
   const db = await loadUSDA();
   const norm = query.toLowerCase().trim().replace(/\s+/g, ' ');
   const q = norm.replace(/[^a-z0-9%\s-]/g, ' ').split(/\s+/).filter(Boolean);

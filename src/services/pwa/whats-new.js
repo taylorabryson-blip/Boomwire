@@ -11,6 +11,10 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.4', items: [
+    '5,000+ more foods and dishes from USDA’s survey of what people actually eat: pupusas, pasteles, tamales, biryani, pho, fufu, jambalaya, curries, dumplings, plantains and many more, with real portions like “1 pupusa”',
+    'Search understands what you call it: tostones, mofongo, arroz con pollo, rice and beans, fried rice, lumpia, shawarma, and Spanish words like pollo, pernil or habichuelas',
+  ] },
   { version: '0.12.3', items: [
     'Barcode scanning works on iPhone now: the camera opens right away and reads barcodes and QR codes by itself. Not in the database? Add it once from the label and it scans instantly after',
     'Brand search is back and faster (it was timing out): chips, drinks, snacks, every flavor and size',
