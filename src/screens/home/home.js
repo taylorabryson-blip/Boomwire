@@ -21,6 +21,7 @@ import { fmt12, toMin, DAY_NAMES } from '../../engines/coach/parser.js';
 import { addWater } from '../shared/hydration-ui.js';
 import { openCheckin } from '../shared/checkin.js';
 import { liveScreen } from '../shared/live.js';
+import { loadWeight, WeightMini, openWeighIn } from '../progress/weight-card.js';
 
 export function mount(root) {
   return liveScreen(root, async () => {
@@ -30,6 +31,7 @@ export function mount(root) {
       repo.getSettings(), repo.getProfile(), repo.listByDate('hydrationLogs', today), repo.listByDate('workouts', ws, today),
       repo.listByDate('foodLogs', today), getPlan(), activeWorkout(), activeTargets(),
     ]);
+    const wdata = await loadWeight();
     const wg = await waterGoal(settings);
     const waterMl = dailyTotal(water, today);
     const done = completedWorkouts(workouts).length;
@@ -45,16 +47,16 @@ export function mount(root) {
           ring({ progress: hasT ? kcal / targets.kcal : null, color: '#fff', value: `${Math.round(kcal)}`, label: hasT ? `of ${targets.kcal} kcal` : 'kcal', href: '#/nutrition' }),
           ring({ progress: hasT ? protein / targets.protein : null, color: '#ff9f0a', value: `${Math.round(protein)} g`, label: hasT ? `of ${targets.protein} g protein` : 'protein', href: '#/nutrition' }),
           ring({ progress: goalProgress(waterMl, wg.ml), color: 'var(--c-water)', value: volumeString(waterMl, settings.units), label: wg.ml ? `of ${volumeString(wg.ml, settings.units)}` : 'water', href: '#/nutrition' })),
-        h('div', { class: 't-caption c-2', style: { textAlign: 'center', marginTop: '10px' } }, hasT
-          ? `Today’s targets · ${targets.source === 'manual' ? 'set by you' : 'recommended for your body & goal'}${wg.trainingToday ? ' · training day' : ''}`
-          : h('a', { href: '#/kratos-setup', style: { color: 'inherit', textDecoration: 'underline' } }, 'Add height & weight to get daily targets'))),
-      h('div', { class: 'grid-2' },
-        Button({ label: 'Log Food', iconName: 'mic', onClick: () => openQuickLog({ date: today }) }),
-        Button({ label: settings.units === 'metric' ? '+250 ml' : '+1 Cup', iconName: 'drop', onClick: () => addWater(settings.units === 'metric' ? 250 : Math.round(flOzToMl(8)), settings) }),
+        !hasT && h('div', { class: 't-caption c-2', style: { textAlign: 'center', marginTop: '10px' } },
+          h('a', { href: '#/kratos-setup', style: { color: 'inherit', textDecoration: 'underline' } }, 'Add height & weight to get daily targets'))),
+      WeightMini(wdata),
+      h('div', { class: 'quick4' },
+        quick('Log Food', 'mic', () => openQuickLog({ date: today })),
+        quick(settings.units === 'metric' ? '+250 ml' : '+1 Cup', 'drop', () => addWater(settings.units === 'metric' ? 250 : Math.round(flOzToMl(8)), settings)),
         profile.mode === 'nutrition'
-          ? Button({ label: 'Weigh In', iconName: 'ruler', onClick: async () => { const [m, metrics] = await Promise.all([import('../profile/pages.js'), repo.list('bodyMetrics')]); m.weightSheet(metrics.filter((x) => x.weightKg != null).sort((a, b) => b.date.localeCompare(a.date))[0], settings.units); } })
-          : Button({ label: active ? 'Resume' : 'Workout', iconName: active ? 'play' : 'training', onClick: async () => { const w = active ?? await startWorkout({ name: 'Workout' }); navigate(`#/workout?id=${w.id}`); } }),
-        Button({ label: 'Check-in', iconName: 'heart', onClick: openCheckin })),
+          ? quick('Weigh In', 'ruler', () => openWeighIn({ metrics: wdata.metrics, units: settings.units }))
+          : quick(active ? 'Resume' : 'Workout', active ? 'play' : 'training', async () => { const w = active ?? await startWorkout({ name: 'Workout' }); navigate(`#/workout?id=${w.id}`); }),
+        quick('Check-in', 'heart', openCheckin)),
     ];
   });
 }
@@ -64,9 +66,13 @@ function mealForNow() {
   return hr < 11 ? 'breakfast' : hr < 15 ? 'lunch' : hr < 21 ? 'dinner' : 'snacks';
 }
 
+function quick(label, iconName, onClick) {
+  return h('button', { class: 'quick4__btn pressable', type: 'button', onClick }, h('span', { class: 'quick4__icon' }, icon(iconName, 22)), h('span', { class: 'quick4__label' }, label));
+}
+
 function ring({ progress, color, value, label, href }) {
   return h('button', { class: 'pressable', type: 'button', onClick: () => navigate(href), style: { display: 'grid', justifyItems: 'center', gap: '8px', flex: 1, minWidth: 0 } },
-    ProgressRing({ progress, size: 86, stroke: 10, color, center: h('div', { class: 'rounded t-footnote num', style: { fontWeight: 700 } }, progress == null ? '—' : `${Math.round(progress * 100)}%`) }),
+    ProgressRing({ progress, size: 72, stroke: 9, color, center: h('div', { class: 'rounded t-footnote num', style: { fontWeight: 700 } }, progress == null ? '—' : `${Math.round(progress * 100)}%`) }),
     h('div', { style: { textAlign: 'center', minWidth: 0 } }, h('div', { class: 't-subhead num', style: { fontWeight: 600, whiteSpace: 'nowrap' } }, value), h('div', { class: 't-caption c-2', style: { whiteSpace: 'nowrap' } }, label)));
 }
 

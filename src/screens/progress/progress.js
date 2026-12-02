@@ -21,11 +21,13 @@ import { weightValue, weightUnit, lengthString } from '../../utils/units.js';
 import { MEASUREMENTS } from '../../data/models.js';
 import { openLogWeightSheet, MEASURE_LABELS } from './measurements.js';
 import { openCheckin, todaysCheckin } from '../shared/checkin.js';
+import { loadWeight, WeightProgressCard } from './weight-card.js';
 
 let seg = 'muscles';
 const state = { mode: 'recent', range: '7d', group: null, selected: null };
 
-export async function mount(root) {
+export async function mount(root, { params } = {}) {
+  if (['muscles', 'body', 'recovery', 'trends'].includes(params?.get?.('seg'))) seg = params.get('seg');
   const content = h('div', {});
   let cleanup = null;
   const show = async () => {
@@ -159,31 +161,27 @@ async function musclesView(el) {
 
 /* ------------------------------------------------------------------- Body */
 async function bodyView(el) {
-  const [settings, metrics] = await Promise.all([repo.getSettings(), repo.list('bodyMetrics')]);
+  const data = await loadWeight();
+  const { settings, metrics } = data;
   const u = settings.units;
   const sorted = metrics.sort((a, b) => a.date.localeCompare(b.date));
-  const weights = sorted.filter((m) => m.weightKg != null);
   const latest = (k) => [...sorted].reverse().find((m) => m[k] != null);
   const first = (k) => sorted.find((m) => m[k] != null);
-  const change = weights.length >= 2 ? weightValue(weights.at(-1).weightKg, u) - weightValue(weights[0].weightKg, u) : null;
   el.append(
-    Card({ badge: Provenance('recorded'), label: 'Weight', iconName: 'ruler' },
-      ...(weights.length
-        ? [h('div', { class: 'row row--between', style: { alignItems: 'baseline' } },
-            h('div', { class: 'stat__value' }, String(weightValue(weights.at(-1).weightKg, u)), h('span', { class: 'stat__unit' }, weightUnit(u))),
-            h('div', { class: 't-footnote c-2 num' }, change != null ? `${change >= 0 ? '+' : ''}${Math.round(change * 10) / 10} ${weightUnit(u)} since ${parseDateKey(weights[0].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : formatRelativeDay(weights.at(-1).date))),
-          weights.length >= 2 ? LineChart({ points: weights.slice(-30).map((m) => ({ label: parseDateKey(m.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), value: weightValue(m.weightKg, u) })), height: 110 }) : null]
-        : [EmptyState({ inline: true, title: 'No weigh-ins yet', body: 'Log your weight to see the trend.' })])),
-    h('div', { class: 'tiles' }, MEASUREMENTS.map((k) => {
-      const l = latest(k), f = first(k);
-      const d = l && f && l !== f ? l[k] - f[k] : null;
-      return h('button', { class: 'tile', type: 'button', style: { textAlign: 'left' }, onClick: () => navigate('#/measurements') },
-        h('div', { class: 'tile__value' }, l ? lengthString(l[k], u) : '—'), h('div', { class: 'tile__label' }, MEASURE_LABELS[k]),
-        h('div', { class: `tile__delta ${d == null ? 'flat' : d > 0 ? 'up' : 'down'}` }, d == null ? ' ' : `${d > 0 ? '+' : ''}${lengthString(d, u)}`));
-    })),
-    h('div', { class: 'btn-row' },
-      Button({ label: 'Log', iconName: 'plus', variant: 'primary', onClick: () => openLogWeightSheet(settings) }),
-      Button({ label: 'All Entries', iconName: 'list', onClick: () => navigate('#/measurements') })));
+    WeightProgressCard(data),
+    measureRow(sorted, settings));
+}
+
+/** One row for tape measurements; the full set lives on #/measurements. */
+function measureRow(sorted, settings) {
+  const u = settings.units;
+  const have = MEASUREMENTS.map((k) => ({ k, l: [...sorted].reverse().find((m) => m[k] != null), f: sorted.find((m) => m[k] != null) })).filter((x) => x.l);
+  const sub = have.length
+    ? have.slice(0, 3).map(({ k, l, f }) => { const d = l !== f ? l[k] - f[k] : 0; return `${MEASURE_LABELS[k]} ${lengthString(l[k], u)}${d ? ` (${d > 0 ? '+' : ''}${lengthString(d, u)})` : ''}`; }).join(' · ')
+    : 'Chest, waist, arms, thighs — tape shows muscle the scale can’t.';
+  return h('button', { class: 'card row pressable', type: 'button', style: { width: '100%', textAlign: 'left', gap: '12px', padding: '12px 14px' }, onClick: () => (have.length ? navigate('#/measurements') : openLogWeightSheet(settings)) },
+    h('div', { class: 'grow', style: { minWidth: 0 } }, h('div', { class: 't-headline' }, 'Measurements'), h('div', { class: 't-footnote c-2', style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, sub)),
+    icon('chevronRight', 16));
 }
 
 /* --------------------------------------------------------------- Recovery */

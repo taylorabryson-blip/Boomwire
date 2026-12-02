@@ -22,6 +22,8 @@ const MODEL_URL = 'https://text.pollinations.ai/openai';
 
 function withTimeout(ms) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; }
 
+import { weightProgress, STATUS_TEXT } from '../engines/body/weight-trend.js';
+
 /** A compact, plain-text picture of this person for the model. */
 export async function buildContext(now = new Date()) {
   const today = localDateKey(now);
@@ -42,6 +44,11 @@ export async function buildContext(now = new Date()) {
   if (w.length >= 2) {
     const old = w.find((x) => x.date <= addDays(today, -28)) ?? w[w.length - 1];
     if (old !== w[0]) L.push(`Weight trend: ${kg(old.weightKg)} on ${old.date} → ${kg(w[0].weightKg)} now`);
+    const wp = weightProgress(metrics, profile.goal, today);
+    if (wp?.rateKg != null) {
+      const per = (v) => (metric ? `${(Math.round(v * 100) / 100).toFixed(2)} kg` : `${(Math.round(v * 2.20462 * 10) / 10).toFixed(1)} lb`);
+      L.push(`Pace (smoothed, last 4 weeks): ${per(wp.rateKg)}/week; healthy pace for their goal is ${per(wp.pace.loKg)} to ${per(wp.pace.hiKg)}/week → ${STATUS_TEXT[wp.status].label}${wp.calorieNudge ? `; suggested change ≈ ${wp.calorieNudge > 0 ? '+' : ''}${wp.calorieNudge} kcal/day` : ''}. Use these numbers when asked how the bulk/cut is going.`);
+    }
   }
   const g = targets?.goalApplied ?? profile.goal;
   if (g) L.push(`Goal: ${GOAL_INFO[g]?.label ?? g} (${GOAL_INFO[g]?.blurb ?? ''})`);

@@ -22,20 +22,30 @@ const SUGGESTIONS = [
 ];
 
 export async function mount(root) {
+  // Messages-style layout: solid background, header on top, the conversation
+  // scrolls in between, and the input bar sits on the bottom edge (above the
+  // keyboard when it's open). Opens on the newest message.
   root.classList.add('screen--chat');
+  document.body.classList.add('chat-open');
   await ensureGreeting();
   const chat = h('div', { class: 'chat' });
-  root.append(
-    NavHeader({ title: 'Ask Cratos', back: { href: '#/kratos', label: 'Cratos' } }),
-    chat);
+  const scroller = h('div', { class: 'chat-scroll' }, chat);
+  root.append(NavHeader({ title: 'Ask Cratos', back: { href: '#/kratos', label: 'Cratos' } }), scroller);
 
   const input = h('textarea', { rows: 1, placeholder: 'Ask Cratos anything…', enterkeyhint: 'send', 'aria-label': 'Message Cratos' });
   const send = h('button', { class: 'composer__send', type: 'button', 'aria-label': 'Send', disabled: true }, icon('send', 18));
   const chips = h('div', { class: 'chips chips--scroll' }, SUGGESTIONS.map((t) => h('button', { class: 'chip', type: 'button', onClick: () => submit(t) }, t)));
   const mic = h('button', { class: 'composer__mic', type: 'button', 'aria-label': 'Talk to Cratos' }, icon('mic', 20));
   const cam = h('button', { class: 'composer__mic composer__cam', type: 'button', 'aria-label': 'Send a progress photo', onClick: () => { haptic(); unlockSpeech(); pickPhoto((p) => submit(p.text, { photo: p })); } }, icon('camera', 20));
-  const composer = h('div', { class: 'composer' }, h('div', { class: 'composer__inner' }, chips, h('div', { class: 'composer__bar lg' }, cam, mic, input, send)));
-  document.body.append(composer);
+  const composer = h('div', { class: 'composer' }, h('div', { class: 'composer__inner' }, chips, h('div', { class: 'composer__bar' }, cam, mic, input, send)));
+  root.append(composer);
+  // Keyboard: fit the screen to what's visible so the bar rides on top of it.
+  const vv = window.visualViewport;
+  const fit = () => { if (!vv) return; root.style.height = `${vv.height}px`; root.style.transform = `translateY(${vv.offsetTop}px)`; if (nearBottom) scrollDown(false); };
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+  let nearBottom = true;
+  scroller.addEventListener('scroll', () => { nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80; }, { passive: true });
+  input.addEventListener('focus', () => setTimeout(() => scrollDown(true), 300));
 
   const grow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(120, input.scrollHeight)}px`; send.disabled = !input.value.trim(); };
   input.addEventListener('input', grow);
@@ -109,11 +119,18 @@ export async function mount(root) {
       }
     });
     chat.replaceChildren(...nodes);
-    scrollDown();
+    scrollDown(!first);
+    first = false;
   }
-  const scrollDown = () => requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+  let first = true;
+  function scrollDown(smooth = true) {
+    requestAnimationFrame(() => { scroller.scrollTo({ top: scroller.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); nearBottom = true; });
+  }
+  // Photos load after layout; keep the newest message in view as they do.
+  chat.addEventListener('load', () => { if (nearBottom) scrollDown(false); }, true);
 
   await draw();
+  fit();
   const off = repo.onChange(({ store }) => { if (store === 'coach' && !busy) draw(); });
-  return () => { off(); stopRec(); stopSpeaking(); composer.remove(); };
+  return () => { off(); stopRec(); stopSpeaking(); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); document.body.classList.remove('chat-open'); };
 }

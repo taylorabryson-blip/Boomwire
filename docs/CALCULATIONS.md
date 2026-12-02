@@ -124,6 +124,21 @@ Manual targets (Nutrition → Targets → Manual) override N5 entirely. Food ite
 | P3 | A metric with no data in either week shows "—", never 0 % |
 | R1 | Readiness 0–100 = mean of available normalized inputs (sleep hours vs 8 h, quality, energy, inverted soreness and stress); needs ≥ 2 inputs, else no score |
 
+## W1–W4 — Weight trend vs goal (v0.12.6)
+
+`src/engines/body/weight-trend.js`
+
+- **W1 Trend weight.** One reading per day (last wins). trend ← trend + (1 − 0.9^days) × (reading − trend):
+  10% per day, adjusted for gaps between weigh-ins (Hacker's Diet style). Water and food swing the scale
+  1–2 kg; the trend shows the real direction.
+- **W2 Weekly rate.** Least-squares slope of the trend over the last 28 days × 7. Needs ≥ 3 weigh-ins spread
+  over ≥ 7 days, otherwise "Building trend".
+- **W3 Goal pace** (% of trend weight per week): Bulk +0.25…+0.5, Dirty Bulk +0.5…+1.0, Performance 0…+0.25,
+  Recomp −0.25…+0.1, Cut −1.0…−0.5, Maintain/Consistency ±0.15. Status: On pace / Too slow / Too fast /
+  Wrong way (Creeping up / Dropping for hold goals); rates within 0.02%/wk of the lane count as on pace.
+- **W4 Calorie nudge.** ≈ (lane midpoint − rate) kg/wk × 7,700 kcal/kg ÷ 7, rounded to 50, capped ±500,
+  hidden under 100. Labelled as an estimate. Projection = trend + rate × weeks (lane midpoint if no rate yet).
+
 ## Rules for future phases
 
 - Energy expenditure (Phase 5) uses a published equation (Mifflin-St Jeor is the

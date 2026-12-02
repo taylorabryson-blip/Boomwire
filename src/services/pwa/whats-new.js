@@ -11,6 +11,12 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.12.6', items: [
+    'See how your bulk is going: your weight trend (smoothed, so one salty dinner doesn’t scare you), how fast you’re gaining each week, the healthy lane for your goal, and where you’ll be in 4 weeks',
+    'Too slow or too fast? Hercules tells you, and about how many calories a day to add or cut. Cratos knows it too, so just ask “how’s my bulk going?”',
+    'Weigh in from Home in one tap: it starts at your last weight, so it’s usually just + or −',
+    'Ask Cratos looks and works like Messages: solid background, the input bar stays on the bottom (and above the keyboard), and it opens on your newest message',
+  ] },
   { version: '0.12.5', items: [
     'Home cooking: 65 soul food & Southern dishes by the names you use: fried potatoes & onions, greens, fried catfish and whiting, smothered chicken, mac and cheese, candied yams, cornbread, black-eyed peas, neck bones, chitlins, oxtails, grits, biscuits and gravy, sweet potato pie, banana pudding, sweet tea, Kool-Aid, plus Indiana’s pork tenderloin sandwich and sugar cream pie',
     'Tell Hercules what you cook at home and your dishes show up one tap away for each meal, with real photos and real portions (1 thigh, 1 fillet, 1 cup of greens)',
