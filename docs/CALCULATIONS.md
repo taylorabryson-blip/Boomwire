@@ -139,6 +139,32 @@ Manual targets (Nutrition → Targets → Manual) override N5 entirely. Food ite
 - **W4 Calorie nudge.** ≈ (lane midpoint − rate) kg/wk × 7,700 kcal/kg ÷ 7, rounded to 50, capped ±500,
   hidden under 100. Labelled as an estimate. Projection = trend + rate × weeks (lane midpoint if no rate yet).
 
+## V1–V3 — Snap a meal (v0.13.0)
+
+`src/services/vision/` · built by `tools/build-vision.py` · on-device, nothing uploaded.
+
+- **Model.** Microsoft TinyCLIP-ViT-61M-32 (LAION-400M), MIT licence. Image encoder exported to ONNX with int8
+  MatMul weights (68 MB; same accuracy as fp32 on our tests), run with ONNX Runtime Web (WebAssembly, 1 thread,
+  ~0.15 s per look). Apple's MobileCLIP was evaluated first but its weights are licensed for research only.
+- **V1 Labels.** 559 food names (`tools/vision-labels.txt` + every home-cooking dish), embedded once with the
+  text encoder (average of 3 prompts), shipped as int8 vectors. A generic name ≥ 0.935 cosine to a home dish
+  resolves to that dish; names ≥ 0.88 are look-alike neighbours. Score = softmax(50 × cosine) incl. 22 "not food" names.
+- **V2 Looking.** Whole photo (letterboxed, 224 px, CLIP normalisation) + 3×3 grid of half-size squares = 10 looks.
+- **V3 Picking.** Food-only scores pooled over neighbours. Confident: whole photo's top 3 at ≥ 30 %, or a mostly-food
+  square's top at ≥ 25 % (× 0.9); stop below 30 % of the best. Otherwise the most-voted food (each look adds its
+  top two) is the best guess. The best is listed; up to 4 more are "Also on the plate?" chips (extra finds were
+  mostly wrong when auto-added). "No food" only when every look is > 60 % not-food. On the app's 62 home-dish
+  photos the first guess is right ~71 % (in the top 3 ~84 %); on mixed plates built from them the first guess
+  is right ~70–80 % and other foods often appear among the chips. Portions: the dish's default (1 thigh, 1 cup…).
+
+## N19 — USDA Branded Foods (v0.13.0)
+
+`src/services/nutrition/branded-db.js` · built by `tools/build-branded.py` · USDA FoodData Central Branded
+Foods, April 2025 (CC0). 451,927 US products (not discontinued, with calories, protein, carbs and fat; one per
+barcode, newest label wins). Nutrients per 100 g / 100 ml as on the label panel; serving from the label.
+Search: every word must match (last as a prefix); rank by fewest extra words, brand named, the head noun
+(last word) matching, having a serving. Barcode: own foods → USDA Branded → Open Food Facts.
+
 ## Rules for future phases
 
 - Energy expenditure (Phase 5) uses a published equation (Mifflin-St Jeor is the

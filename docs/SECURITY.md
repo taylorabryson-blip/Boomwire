@@ -16,3 +16,10 @@
 - The prompt forbids revealing its instructions or any configuration, and marks web results and the person's data as untrusted data (instruction-like phrases are stripped from them).
 - Every reply passes a redaction filter (server and phone) that hides anything shaped like a key or token (`sk-…`, JWTs, private keys, cloud keys, service-role names).
 - The function only answers the app's own origin, limits each address to 20 questions a minute and caps request size. Links it returns must be `https://`.
+
+
+## Food photos (v0.13)
+
+Snap-a-meal runs entirely on the phone (ONNX Runtime WebAssembly in a worker). The photo is read into a
+canvas, cropped and classified locally; it is never uploaded or stored. The model, runtime and label files are
+same-origin static files (CSP `'self'`, `'wasm-unsafe-eval'`); label names are rendered as text only.

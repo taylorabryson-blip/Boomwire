@@ -159,3 +159,10 @@ Photos looked up on demand in the app (scanned products, search results) come fr
 | h-sugar_cream_pie.webp | https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Sugar_Cream_Pie_in_Indiana_-_Stierch.jpg/330px-Sugar_Cream_Pie_in_Indiana_-_Stierch.jpg |
 | h-sweet_potato_pie.webp | https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Sweet_Potato_Pie_%2826196501606%29.jpg/330px-Sweet_Potato_Pie_%2826196501606%29.jpg |
 | h-sweet_tea.webp | https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Iced_Tea_from_flickr.jpg/330px-Iced_Tea_from_flickr.jpg |
+
+
+## Software & models (v0.13)
+
+- **TinyCLIP-ViT-61M-32-Text-29M-LAION400M** — Microsoft, MIT License (github.com/wkcn/TinyCLIP). Used on-device to recognise food in photos. `assets/vision/food-vision-v2.onnx` (ONNX export, int8 weights).
+- **ONNX Runtime Web** 1.31 — Microsoft, MIT License. `src/vendor/ort/`.
+- **USDA FoodData Central, Branded Foods** (April 2025) — public domain (CC0). `assets/foods-db/v1/`.

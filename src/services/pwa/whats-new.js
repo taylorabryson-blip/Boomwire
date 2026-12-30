@@ -11,6 +11,13 @@ import * as repo from '../storage/repository.js';
 import { APP_VERSION } from '../../app/version.js';
 
 export const CHANGELOG = [
+  { version: '0.13.0', items: [
+    'Snap it: take a picture of your plate and Hercules finds the food: fried chicken, greens, mac and cheese, catfish, grits and 550+ more dishes. Tap the camera on Nutrition, Add Food or in “What did you eat?”',
+    'It runs on your phone: your photo never leaves it, it’s free with no limits, and it works offline after a one-time 68 MB download (best on Wi-Fi)',
+    'Guessed wrong? Tap the name for its next best guesses. Other foods it spots show up as one-tap “Also on the plate?” chips',
+    '450,000+ more foods: every packaged and store brand in USDA’s label database (Kroger, Great Value, Meijer, Little Debbie, Andy Capp’s…), verified and searchable right in Add Food',
+    'Barcodes find more products, now from USDA’s label data first, with the real package photo',
+  ] },
   { version: '0.12.6', items: [
     'See how your bulk is going: your weight trend (smoothed, so one salty dinner doesn’t scare you), how fast you’re gaining each week, the healthy lane for your goal, and where you’ll be in 4 weeks',
     'Too slow or too fast? Hercules tells you, and about how many calories a day to add or cut. Cratos knows it too, so just ask “how’s my bulk going?”',

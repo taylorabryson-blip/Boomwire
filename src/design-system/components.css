@@ -743,3 +743,23 @@ button.glass-pill { pointer-events: auto; font: inherit; }
 .quick4__label { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 .btn-row .btn--small { flex: 1; }
+/* Snap it (V1–V3): photo, scanning sweep, boxes around each food found */
+.ql__btns { display: flex; justify-content: center; gap: 32px; }
+.ql__btn { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--c-text-2); }
+.ql__cam { background: var(--c-surface-2, #2c2c2e); color: var(--c-text-1); box-shadow: none; border: var(--hairline) solid var(--c-separator); }
+.ql.has-rows .ql__btns { gap: 8px; }
+.ql.has-rows .ql__btn span { display: none; }
+.ql.has-photo .ql__btns, .ql.has-photo .ql__input { display: none; }
+.ql.has-photo .ql__hero { padding: 0; }
+.ql__photo { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #000; }
+.ql__photo[hidden] { display: none; }
+.ql__photo img { display: block; max-width: 100%; max-height: 32vh; }
+.ql__scan { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px); background-size: 33.34% 33.34%; }
+.ql__scan::after { content: ''; position: absolute; left: 0; right: 0; height: 30%; background: linear-gradient(transparent, rgba(48,209,88,.35), transparent); animation: ql-sweep 1.6s ease-in-out infinite alternate; }
+@keyframes ql-sweep { from { top: -30%; } to { top: 100%; } }
+.ql__box { position: absolute; border: 2px solid #30d158; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); animation: ql-pop .35s cubic-bezier(.2,1.4,.4,1) both; }
+.ql__box span { position: absolute; left: 6px; top: 6px; max-width: 220px; padding: 2px 7px; border-radius: 8px; background: #30d158; color: #000; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes ql-pop { from { transform: scale(.85); opacity: 0; } }
+.ql__retake { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 15px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.ql__maybe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ql__maybe:empty { display: none; }

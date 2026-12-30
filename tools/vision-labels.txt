@@ -1,0 +1,535 @@
+# Foods the camera recognises (v0.13). One per line: what you'd call it.
+# "name | words to search" when the search words differ. Home-cooking dishes are added automatically.
+# Lines starting with ! are "not food" so photos of tables, hands etc. don't log anything.
+
+## Breakfast
+scrambled eggs
+fried eggs | fried egg
+boiled eggs | hard boiled egg
+omelette | omelet
+egg sandwich | egg sandwich
+bacon egg and cheese biscuit | bacon egg and cheese biscuit
+sausage egg and cheese muffin | sausage egg and cheese english muffin
+breakfast burrito
+pancakes | pancakes
+waffles | waffle
+french toast
+bacon strips | bacon
+sausage links | pork sausage link
+sausage patty | pork sausage patty
+hash browns | hash brown
+home fries | home fries
+toast | white toast
+buttered toast | toast with butter
+bagel with cream cheese | bagel with cream cheese
+plain bagel | bagel
+english muffin
+croissant
+blueberry muffin
+cinnamon roll
+glazed donut | doughnut glazed
+chocolate donut | doughnut chocolate
+oatmeal
+oatmeal with berries | oatmeal with fruit
+cereal with milk | cereal with milk
+granola
+yogurt parfait | yogurt with granola and fruit
+greek yogurt
+smoothie bowl | acai bowl
+avocado toast
+breakfast sandwich
+corned beef hash
+chicken and waffles | chicken and waffles
+shrimp and grits | shrimp and grits
+salmon croquettes | salmon patty
+fried bologna sandwich | bologna sandwich
+pop tart | toaster pastry
+
+## Chicken, meat, fish
+grilled chicken breast | chicken breast grilled
+baked chicken | chicken baked
+rotisserie chicken | rotisserie chicken
+fried chicken breast | fried chicken breast
+fried chicken wings | fried chicken wing
+buffalo wings | chicken wings buffalo
+bbq chicken wings | chicken wings barbecue
+lemon pepper wings | chicken wings
+chicken tenders | chicken tenders
+chicken nuggets | chicken nuggets
+chicken thigh | chicken thigh
+chicken drumstick | chicken drumstick
+bbq chicken | barbecue chicken
+chicken alfredo | chicken alfredo
+chicken parmesan | chicken parmesan
+chicken stir fry | chicken stir fry
+chicken salad | chicken salad
+chicken quesadilla | chicken quesadilla
+chicken fajitas | chicken fajitas
+chicken pot pie | chicken pot pie
+chicken noodle soup | chicken noodle soup
+chicken and rice | chicken and rice
+chicken caesar salad | caesar salad with chicken
+teriyaki chicken | teriyaki chicken
+orange chicken | orange chicken
+general tso's chicken | general tso chicken
+sesame chicken | sesame chicken
+jerk chicken | jerk chicken
+curry chicken | chicken curry
+butter chicken | butter chicken
+chicken tikka masala | chicken tikka masala
+chicken shawarma | chicken shawarma
+chicken gyro | gyro
+steak | beef steak
+ribeye steak | ribeye steak
+sirloin steak | sirloin steak
+steak and potatoes | steak
+pot roast | pot roast
+roast beef | roast beef
+meatloaf | meatloaf
+meatballs | meatballs
+ground beef | ground beef
+beef stew | beef stew
+beef stir fry | beef stir fry
+beef and broccoli | beef and broccoli
+mongolian beef | beef stir fry
+salisbury steak | salisbury steak
+country fried steak | chicken fried steak
+liver and onions | beef liver
+beef tacos | beef taco
+pork chops | pork chop
+fried pork chops | pork chop fried
+smothered pork chops | pork chop with gravy
+pulled pork | pulled pork
+bbq ribs | pork ribs barbecue
+baby back ribs | pork ribs
+ham | ham
+glazed ham | ham
+spiral ham | ham
+bratwurst | bratwurst
+hot dog | hot dog
+polish sausage | polish sausage
+italian sausage | italian sausage
+turkey breast | turkey breast
+roast turkey | turkey roasted
+turkey burger | turkey burger
+lamb chops | lamb chop
+salmon fillet | salmon
+grilled salmon | salmon grilled
+baked salmon | salmon baked
+tilapia | tilapia
+fried fish | fried fish
+fish and chips | fish and chips
+fried shrimp | fried shrimp
+grilled shrimp | shrimp grilled
+shrimp cocktail | shrimp cocktail
+shrimp scampi | shrimp scampi
+crab legs | crab legs
+crab cakes | crab cake
+lobster | lobster
+tuna steak | tuna steak
+tuna salad | tuna salad
+canned tuna | tuna canned
+sardines | sardines
+cod | cod
+fish sticks | fish sticks
+oysters | oysters
+clams | clams
+mussels | mussels
+scallops | scallops
+crawfish | crawfish
+boiled seafood | seafood boil
+tofu | tofu
+fried tofu | tofu fried
+
+## Sandwiches & burgers
+hamburger | hamburger
+cheeseburger | cheeseburger
+double cheeseburger | double cheeseburger
+bacon cheeseburger | bacon cheeseburger
+veggie burger | veggie burger
+chicken sandwich | chicken sandwich
+fried chicken sandwich | fried chicken sandwich
+grilled chicken sandwich | grilled chicken sandwich
+spicy chicken sandwich | chicken sandwich
+fish sandwich | fish sandwich
+turkey sandwich | turkey sandwich
+ham sandwich | ham sandwich
+ham and cheese sandwich | ham and cheese sandwich
+grilled cheese | grilled cheese sandwich
+peanut butter and jelly sandwich | peanut butter and jelly sandwich
+blt | blt sandwich
+club sandwich | club sandwich
+philly cheesesteak | cheesesteak
+sub sandwich | submarine sandwich
+italian sub | italian sub
+meatball sub | meatball sub
+reuben | reuben sandwich
+sloppy joe | sloppy joe
+patty melt | patty melt
+pulled pork sandwich | pulled pork sandwich
+tuna sandwich | tuna salad sandwich
+egg salad sandwich | egg salad sandwich
+wrap | wrap sandwich
+chicken wrap | chicken wrap
+corn dog | corn dog
+chili dog | chili dog
+
+## Fast food & takeout
+french fries | french fries
+large fries | french fries
+curly fries | curly fries
+waffle fries | waffle fries
+onion rings | onion rings
+tater tots | tater tots
+mozzarella sticks | mozzarella sticks
+pizza slice | pizza
+pepperoni pizza | pepperoni pizza
+cheese pizza | cheese pizza
+sausage pizza | sausage pizza
+supreme pizza | supreme pizza
+meat lovers pizza | meat pizza
+bbq chicken pizza | chicken pizza
+calzone | calzone
+breadsticks | breadsticks
+garlic bread | garlic bread
+garlic knots | garlic knots
+cheesy bread | cheese bread
+taco | taco
+crunchy taco | taco hard shell
+soft taco | taco soft
+burrito | burrito
+bean burrito | bean burrito
+burrito bowl | burrito bowl
+nachos | nachos
+nachos supreme | nachos with meat and cheese
+quesadilla | quesadilla
+chalupa | chalupa
+crunchwrap | crunchwrap
+taco salad | taco salad
+enchiladas | enchilada
+tamales | tamale
+tostada | tostada
+chimichanga | chimichanga
+fajitas | fajitas
+carnitas | carnitas
+birria tacos | birria taco
+street tacos | taco
+elote | mexican street corn
+chips and salsa | tortilla chips and salsa
+chips and queso | tortilla chips and cheese dip
+guacamole | guacamole
+refried beans | refried beans
+spanish rice | spanish rice
+mexican rice | mexican rice
+fried rice | fried rice
+chicken fried rice | chicken fried rice
+shrimp fried rice | shrimp fried rice
+lo mein | lo mein
+chow mein | chow mein
+egg rolls | egg roll
+spring rolls | spring roll
+crab rangoon | crab rangoon
+dumplings | dumplings
+potstickers | potstickers
+pad thai | pad thai
+ramen | ramen
+instant ramen noodles | ramen noodles
+pho | pho
+sushi | sushi
+sushi roll | sushi roll
+california roll | california roll
+sashimi | sashimi
+poke bowl | poke bowl
+bibimbap | bibimbap
+korean bbq | korean beef
+teriyaki bowl | teriyaki chicken with rice
+hibachi chicken | hibachi chicken
+hibachi steak | hibachi steak
+miso soup | miso soup
+hot and sour soup | hot and sour soup
+wonton soup | wonton soup
+samosa | samosa
+naan | naan
+biryani | biryani
+falafel | falafel
+hummus | hummus
+gyro platter | gyro
+kebab | kebab
+pita bread | pita
+empanadas | empanada
+pupusas | pupusa
+arepas | arepa
+jambalaya | jambalaya
+gumbo | gumbo
+po boy | po boy
+fried catfish basket | fried catfish
+
+## Pasta & casseroles
+spaghetti | spaghetti with meat sauce
+spaghetti and meatballs | spaghetti and meatballs
+spaghetti with marinara | spaghetti with tomato sauce
+fettuccine alfredo | fettuccine alfredo
+lasagna | lasagna
+baked ziti | baked ziti
+penne | penne pasta
+pasta salad | pasta salad
+macaroni salad | macaroni salad
+ravioli | ravioli
+tortellini | tortellini
+pesto pasta | pasta with pesto
+shrimp pasta | pasta with shrimp
+chicken pasta | pasta with chicken
+beef stroganoff | beef stroganoff
+hamburger helper | hamburger helper
+tuna casserole | tuna noodle casserole
+chicken casserole | chicken casserole
+green bean casserole | green bean casserole
+shepherd's pie | shepherds pie
+chili | chili with beans
+chili with cheese | chili
+beef and noodles | beef and noodles
+egg noodles | egg noodles
+kraft mac and cheese | macaroni and cheese boxed
+
+## Soups & salads
+tomato soup | tomato soup
+vegetable soup | vegetable soup
+potato soup | potato soup
+broccoli cheddar soup | broccoli cheese soup
+clam chowder | clam chowder
+split pea soup | split pea soup
+lentil soup | lentil soup
+bean soup | bean soup
+garden salad | garden salad
+side salad | lettuce salad
+caesar salad | caesar salad
+cobb salad | cobb salad
+greek salad | greek salad
+chef salad | chef salad
+spinach salad | spinach salad
+coleslaw | coleslaw
+potato salad | potato salad
+egg salad | egg salad
+fruit salad | fruit salad
+broccoli salad | broccoli salad
+seven layer salad | layered salad
+deviled eggs | deviled eggs
+
+## Sides & vegetables
+white rice | white rice
+brown rice | brown rice
+yellow rice | yellow rice
+rice and beans | rice and beans
+mashed potatoes | mashed potatoes
+mashed potatoes and gravy | mashed potatoes with gravy
+baked potato | baked potato
+loaded baked potato | baked potato with cheese and bacon
+sweet potato | sweet potato
+baked sweet potato | sweet potato baked
+roasted potatoes | roasted potatoes
+scalloped potatoes | scalloped potatoes
+potato wedges | potato wedges
+corn on the cob | corn on the cob
+corn | corn
+creamed corn | creamed corn
+green beans | green beans
+broccoli | broccoli
+steamed broccoli | broccoli steamed
+cauliflower | cauliflower
+carrots | carrots
+glazed carrots | carrots glazed
+peas | green peas
+mixed vegetables | mixed vegetables
+spinach | spinach
+asparagus | asparagus
+brussels sprouts | brussels sprouts
+zucchini | zucchini
+squash | yellow squash
+fried okra | fried okra
+stewed tomatoes | stewed tomatoes
+sliced tomatoes | tomato
+cucumber | cucumber
+side of beans | baked beans
+pinto beans | pinto beans
+black beans | black beans
+kidney beans | kidney beans
+lima beans | lima beans
+stuffing | stuffing
+dinner roll | dinner roll
+hawaiian rolls | sweet roll
+garlic bread slice | garlic bread
+white bread | white bread
+wheat bread | wheat bread
+tortilla | flour tortilla
+corn tortilla | corn tortilla
+gravy | gravy
+cranberry sauce | cranberry sauce
+pickles | pickles
+plantains | fried plantains
+avocado | avocado
+
+## Fruit
+banana | banana
+apple | apple
+orange | orange
+grapes | grapes
+strawberries | strawberries
+blueberries | blueberries
+raspberries | raspberries
+blackberries | blackberries
+watermelon | watermelon
+cantaloupe | cantaloupe
+honeydew | honeydew melon
+pineapple | pineapple
+mango | mango
+peach | peach
+pear | pear
+plum | plum
+cherries | cherries
+kiwi | kiwi
+clementine | clementine
+grapefruit | grapefruit
+lemon | lemon
+dates | dates
+raisins | raisins
+dried fruit | dried fruit
+applesauce | applesauce
+fruit cup | fruit cocktail
+canned peaches | peaches canned
+
+## Snacks
+potato chips | potato chips
+hot chips | potato chips
+flamin hot cheetos | cheese puffs
+cheetos | cheese puffs
+doritos | tortilla chips nacho cheese
+tortilla chips | tortilla chips
+pretzels | pretzels
+popcorn | popcorn
+buttered popcorn | popcorn with butter
+crackers | crackers
+cheese crackers | cheese crackers
+ritz crackers | crackers butter
+goldfish crackers | cheese crackers
+graham crackers | graham crackers
+peanuts | peanuts
+almonds | almonds
+cashews | cashews
+mixed nuts | mixed nuts
+sunflower seeds | sunflower seeds
+trail mix | trail mix
+granola bar | granola bar
+protein bar | protein bar
+beef jerky | beef jerky
+string cheese | string cheese
+cheese slices | cheese
+cheese cubes | cheddar cheese
+peanut butter | peanut butter
+celery with peanut butter | celery
+carrots and ranch | carrots
+hummus and veggies | hummus
+fruit snacks | fruit snacks
+rice krispies treat | rice crispy treat
+pork rinds | pork skins
+cheese and crackers | cheese and crackers
+lunchables | crackers cheese and meat
+pizza rolls | pizza rolls
+hot pocket | hot pocket
+uncrustable | peanut butter and jelly sandwich
+chips and dip | potato chips with dip
+pickle | pickle
+
+## Desserts & sweets
+chocolate chip cookies | chocolate chip cookie
+sugar cookie | sugar cookie
+oatmeal cookie | oatmeal cookie
+oreos | oreo cookies
+brownie | brownie
+chocolate cake | chocolate cake
+yellow cake with chocolate frosting | yellow cake
+red velvet cake | red velvet cake
+pound cake | pound cake
+cheesecake | cheesecake
+carrot cake | carrot cake
+cupcake | cupcake
+birthday cake | cake with frosting
+apple pie | apple pie
+pumpkin pie | pumpkin pie
+pecan pie | pecan pie
+cherry pie | cherry pie
+ice cream | ice cream
+ice cream cone | ice cream cone
+ice cream sundae | ice cream sundae
+milkshake | milkshake
+frozen yogurt | frozen yogurt
+popsicle | ice pop
+pudding | pudding
+jello | gelatin dessert
+candy bar | candy bar
+chocolate bar | chocolate bar
+snickers | candy bar with peanuts
+reese's peanut butter cups | peanut butter cups
+m&ms | chocolate candies
+skittles | fruit candy
+gummy bears | gummy candy
+honey bun | honey bun
+little debbie oatmeal cream pie | oatmeal cream pie
+twinkie | snack cake
+churros | churro
+funnel cake | funnel cake
+elephant ear | fried dough
+fried pies | fried pie
+apple crisp | apple crisp
+
+## Drinks
+glass of water | water
+glass of milk | milk
+chocolate milk | chocolate milk
+orange juice | orange juice
+apple juice | apple juice
+lemonade | lemonade
+iced tea | iced tea
+coffee | coffee
+iced coffee | iced coffee
+latte | latte
+cappuccino | cappuccino
+frappuccino | coffee drink blended
+hot chocolate | hot chocolate
+soda can | cola
+cup of soda | cola
+sprite | lemon lime soda
+root beer | root beer
+ginger ale | ginger ale
+energy drink | energy drink
+sports drink | sports drink
+protein shake | protein shake
+smoothie | fruit smoothie
+beer | beer
+glass of wine | wine
+margarita | margarita
+fruit punch | fruit punch
+coconut water | coconut water
+
+## Not food
+! an empty plate
+! an empty bowl
+! a wooden table
+! a kitchen counter
+! a person's hand
+! a fork and knife
+! a napkin
+! a phone screen
+! a person's face
+! a dog
+! a cat
+! a floor
+! a wall
+! a car interior
+! a paper receipt
+! a menu
+! a bottle of ketchup
+! a salt shaker
+! a plastic bag
+! a cardboard box
+! a pan on a stove
+! a laptop

@@ -1,0 +1,1 @@
+{"source": "USDA FoodData Central, Branded Foods (April 2025). Public domain (CC0).", "count": 451927, "shard": 2000, "fields": ["id", "name", "brand", "kcal", "protein", "carbs", "fat", "fiber", "sugars", "sodium", "satfat", "servingGrams", "servingLabel", "gtin", "liquid"]}

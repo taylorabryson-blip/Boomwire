@@ -41,7 +41,7 @@ export async function mount(root, { params }) {
     const my = ++searchToken;
     if (tab === 'search') {
       if (!query.trim()) {
-        results.replaceChildren(Card({}, EmptyState({ iconName: 'search', title: 'Search foods', body: '12,000+ foods and home-cooked dishes from USDA, plus every packaged brand from Open Food Facts.' })));
+        results.replaceChildren(Card({}, EmptyState({ iconName: 'search', title: 'Search foods', body: '12,000+ foods and home-cooked dishes, 450,000+ packaged and store brands from USDA label data, plus Open Food Facts.' })));
         loadUSDA().catch(() => {});
         return;
       }
@@ -54,10 +54,19 @@ export async function mount(root, { params }) {
       const drinkHits = drinks.filter((d) => words.every((w) => `${d.name} ${d.brand ?? ''}`.toLowerCase().includes(w))).slice(0, 5);
       // Home-cooking names first ("fried potatoes", "greens", "catfish"), then bottles, then USDA.
       const list = [...home, ...drinkHits, ...usda.filter((u) => !home.some((x) => x.usdaName === u.name))];
+      // Packaged & store brands (USDA label data) load right after; above the rest when you named a brand.
+      const brandBox = h('div', {}, list.length ? null : h('div', { class: 't-footnote c-2', style: { padding: '8px 4px' } }, 'Searching brands…'));
+      import('../../services/nutrition/branded-db.js').then((m) => m.searchBranded(query, 20)).then((b) => {
+        if (my !== searchToken) return;
+        if (!b.length) { if (!list.length) brandBox.replaceChildren(Card({}, EmptyState({ inline: true, title: 'No match', body: 'Try a simpler word, search Open Food Facts below, or create the food.' }))); return; }
+        const named = b.some((f) => f.brand && words.some((w) => f.brand.toLowerCase().split(/\W+/).includes(w)));
+        brandBox.replaceChildren(h('div', { class: 'section__header t-footnote c-2' }, `Brands · ${b.length >= 20 ? '20+' : b.length} from USDA label data`), List(...b.map(foodRow)));
+        if (named || !list.length) results.prepend(brandBox);
+      }).catch(() => {});
       results.replaceChildren(
-        list.length ? List(...list.map(foodRow)) : Card({}, EmptyState({ inline: true, title: 'No USDA match', body: 'Try a simpler word, search brands below, or create the food.' })),
+        ...(list.length ? [List(...list.map(foodRow)), brandBox] : [brandBox]),
         h('div', { class: 'btn-row' },
-          Button({ label: 'Search Brands', iconName: 'search', size: 'small', onClick: () => brandSearch(query) }),
+          Button({ label: 'More Brands', iconName: 'search', size: 'small', onClick: () => brandSearch(query) }),
           Button({ label: 'Create Food', iconName: 'plus', size: 'small', onClick: () => navigate(`#/custom-food?meal=${meal}&date=${date}&name=${encodeURIComponent(query)}`) })));
     } else if (tab === 'foryou') {
       const [prev, recents, targets, today] = await Promise.all([lastMeal(meal, date), recentFoods(12), activeTargets(), repo.listByDate('foodLogs', date)]);
@@ -110,8 +119,8 @@ export async function mount(root, { params }) {
       const usual = recents.filter((f) => f.lastPortion).slice(0, 8);
       if (usual.length) blocks.push(h('div', {}, h('div', { class: 'section__header t-footnote c-2' }, 'Your usuals · tap to add'),
         h('div', { class: 'chips chips--scroll' }, usual.map((f) => h('button', { class: 'chip chip--add', type: 'button', onClick: quick(f, f.lastPortion) }, icon('plus', 14), f.name.split(',')[0])))));
-      if (!blocks.length) blocks.push(Card({}, EmptyState({ iconName: 'mic', title: 'Just say it', body: 'Tap the mic and say “two eggs and a banana”. Your usual foods and one-tap repeats appear here as you log.',
-        action: Button({ label: 'Say What You Ate', iconName: 'mic', variant: 'primary', onClick: () => openQuickLog({ meal, date }) }) })));
+      if (!blocks.length) blocks.push(Card({}, EmptyState({ iconName: 'camera', title: 'Snap it or say it', body: 'Take a picture of your plate, or tap the mic and say “two eggs and a banana”. Your usual foods and one-tap repeats appear here as you log.',
+        action: h('div', { class: 'btn-row' }, Button({ label: 'Snap a Photo', iconName: 'camera', variant: 'primary', onClick: () => openQuickLog({ meal, date, snap: true }) }), Button({ label: 'Say It', iconName: 'mic', onClick: () => openQuickLog({ meal, date }) })) })));
       results.replaceChildren(...blocks);
     } else if (tab === 'mine') {
       const list = await myFoods();
@@ -172,6 +181,7 @@ export async function mount(root, { params }) {
     NavHeader({ title: `Add to ${MEAL_LABELS[meal]}`, back: { href: '#/nutrition', label: 'Nutrition' },
       trailing: h('div', { class: 'row', style: { gap: '8px' } },
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Scan barcode', onClick: barcodeSheet }, icon('barcode', 20)),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Take a picture of your food', onClick: () => openQuickLog({ meal, date, snap: true }) }, icon('camera', 20)),
         h('button', { class: 'icon-btn icon-btn--primary', type: 'button', 'aria-label': 'Say what you ate', onClick: () => openQuickLog({ meal, date }) }, icon('mic', 18))) }),
     search,
     seg,

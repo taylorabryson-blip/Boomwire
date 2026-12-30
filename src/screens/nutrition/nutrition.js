@@ -57,7 +57,7 @@ export function mount(root, { params }) {
           formatRelativeDay(date, today),
           h('button', { type: 'button', 'aria-label': 'Next day', disabled: date >= today, onClick: () => shift(1), class: 'icon-btn', style: { width: '26px', height: '26px', opacity: date >= today ? 0.3 : 1 } }, icon('chevronRight', 14))),
         title: 'Nutrition',
-        trailing: h('div', { class: 'row', style: { gap: '8px' } }, IconButton({ iconName: 'analytics', label: 'Week summary', href: `#/nutrition-week?date=${date}` }), h('button', { class: 'icon-btn icon-btn--primary', type: 'button', 'aria-label': 'Say what you ate', onClick: () => openQuickLog({ date }) }, icon('mic', 18))),
+        trailing: h('div', { class: 'row', style: { gap: '8px' } }, IconButton({ iconName: 'analytics', label: 'Week summary', href: `#/nutrition-week?date=${date}` }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Take a picture of your food', onClick: () => openQuickLog({ date, snap: true }) }, icon('camera', 20)), h('button', { class: 'icon-btn icon-btn--primary', type: 'button', 'aria-label': 'Say what you ate', onClick: () => openQuickLog({ date }) }, icon('mic', 18))),
       }),
       Card({},
         h('div', { class: 'row', style: { gap: '18px', alignItems: 'center' } },

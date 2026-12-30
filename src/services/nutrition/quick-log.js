@@ -82,17 +82,37 @@ export async function resolveMeal(text) {
   let t2 = String(text).toLowerCase();
   for (const d of HOME_DISHES) for (const a of [d.name.toLowerCase().replace('&', 'and'), ...(d.say ?? [])]) if (/ and /.test(a) && t2.includes(a)) t2 = t2.split(a).join(a.replace(/ and /g, ' n '));
   if (!items?.length) items = parseMeal(t2);
-  if (!items.length) return [];
+  return resolveItems(items);
+}
+
+/** Names the camera found → the same rows voice logging uses (no AI call). */
+export async function resolveNames(names) {
+  const items = names.map((x) => {
+    const n = typeof x === 'string' ? x : x.name;
+    const t = String(n).toLowerCase().replace(/&/g, 'n').replace(/ and /g, ' n ').replace(/[()/]/g, ' ').replace(/\s+/g, ' ').trim();
+    const [first] = parseMeal(t);
+    return { ...(first ?? {}), food: first?.food ?? t, qty: 1, explicit: false, home: typeof x === 'object' ? x.home : undefined };
+  });
+  return resolveItems(items);
+}
+
+export async function resolveItems(items) {
+  if (!items?.length) return [];
   const [recents, custom, built] = await Promise.all([recentFoods(80), repo.list('foods'), builtinFoods().catch(() => [])]);
   return Promise.all(items.map(async (item) => {
     const hist = historyMatch(item, recents, custom.filter((f) => !f.deletedAt));
-    const bi = hist ? null : builtinMatch(item, built);
+    const bi = item.home ? built.find((x) => x.f.sourceId === `home:${item.home}`) ?? builtinMatch(item, built) : hist ? null : builtinMatch(item, built);
     const usda = await searchUSDA(item.food, 6);
     let food = hist ?? bi?.f ?? null;
     let brandAlts = [];
-    if (!food && !usdaCovers(item, usda[0]) && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-      const { searchOFF } = await import('./food-db.js');
-      brandAlts = (await searchOFF(`${item.brand ? `${item.brand} ` : ''}${item.food}`).catch(() => [])).slice(0, 4);
+    if (!food && !usdaCovers(item, usda[0])) {
+      const q = `${item.brand ? `${item.brand} ` : ''}${item.food}`;
+      const branded = await import('./branded-db.js').then((m) => m.searchBranded(q, 4)).catch(() => []);
+      brandAlts = branded;
+      if (!branded.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        const { searchOFF } = await import('./food-db.js');
+        brandAlts = (await searchOFF(q).catch(() => [])).slice(0, 4);
+      }
       food = brandAlts[0] ?? null;
     }
     food = food ?? usda[0] ?? null;

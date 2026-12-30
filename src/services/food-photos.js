@@ -30,7 +30,7 @@ export function knownPhoto(food) {
   return c || null;
 }
 
-const cacheKey = (f) => (f.source === 'off' && f.sourceId ? `off:${f.sourceId}` : `n:${searchName(f)}`);
+const cacheKey = (f) => (f.source === 'off' && f.sourceId ? `off:${f.sourceId}` : f.branded && f.barcode ? `off:${f.barcode}` : `n:${searchName(f)}`);
 
 /** "Bananas, raw" → "Banana"; "Cheese, cheddar" → "Cheddar cheese"-ish; brand foods keep the name. */
 export function searchName(f) {
@@ -89,7 +89,8 @@ export async function photoFor(food) {
     let url = null;
     try {
       if (food.source === 'off' && food.sourceId) url = await fromOFF(food.sourceId);
-      if (!url && !['custom', 'off', 'label'].includes(food.source)) url = await fromWikipedia(searchName(food));
+      else if (food.branded && food.barcode) url = await fromOFF(food.barcode); // the real package
+      if (!url && !food.branded && !['custom', 'off', 'label'].includes(food.source)) url = await fromWikipedia(searchName(food));
     } catch { return null; } // busy: try again another time, don't remember "no photo"
     c[key] = url ?? ''; save();
     return url;

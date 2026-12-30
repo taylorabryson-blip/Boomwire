@@ -1,6 +1,7 @@
 /**
  * Food sources:
  *  - USDA SR Legacy (bundled, 7,283 foods) + USDA FNDDS (5,293 foods & dishes as eaten), public domain — "Verified"
+ *  - USDA Branded Foods (451,927 packaged & store-brand products, label data, sharded) — "Verified"
  *  - Open Food Facts (live, branded/packaged, community-edited) — "Community"
  *  - Your custom foods — "Your entry"
  * Every food is normalized to { name, brand, source, sourceId, verification,
@@ -175,6 +176,9 @@ export async function lookupBarcode(code) {
   // Your own foods first (things you added from a label), then Open Food Facts.
   const mine = (await repo.list('foods')).find((f) => f.sourceId === code || f.sourceId === code.replace(/^0+/, '') || `0${f.sourceId}` === code);
   if (mine) return mine;
+  // USDA's label data for 450k products (verified, works offline once fetched), then Open Food Facts.
+  const branded = await import('./branded-db.js').then((m) => m.lookupBranded(code)).catch(() => null);
+  if (branded) return branded;
   const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,quantity,image_front_small_url`);
   if (!res.ok) return null;
   const d = await res.json();
